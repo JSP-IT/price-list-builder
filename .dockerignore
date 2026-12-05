@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+release
+docs
+samples
+test
+.git
+.github
+*.log
