@@ -1,0 +1,12 @@
+﻿Category,Name,Description,Unit,Price excl. VAT,Price incl. VAT,VAT,From price
+Home cleaning,Regular cleaning,"Vacuuming, dusting, kitchen and bathrooms.",h,41.43,52.00,25.5,
+Home cleaning,Deep cleaning,"Regular cleaning plus cabinet fronts, doors and skirting boards.",h,46.22,58.00,25.5,
+Home cleaning,"Move-out cleaning, 1-bedroom flat","All surfaces, cabinets inside, appliances and windows from inside.",visit,231.08,290.00,25.5,yes
+Home cleaning,"Move-out cleaning, 2-bedroom flat",,visit,302.79,380.00,25.5,yes
+Window cleaning,"Window cleaning, apartment","Inside, outside and between the panes.",window,14.34,18.00,25.5,
+Window cleaning,"Window cleaning, house",,window,17.53,22.00,25.5,
+Window cleaning,Balcony glazing,,pane,7.57,9.50,25.5,
+Extras,Oven and cooker hood cleaning,,visit,54.98,69.00,25.5,
+Extras,Fridge cleaning,,visit,31.08,39.00,25.5,
+Extras,Fabric sofa cleaning,Wet cleaning; drying time about 6 hours.,seat,35.86,45.00,25.5,
+Extras,Key holding,,month,4.78,6.00,25.5,

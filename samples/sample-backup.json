@@ -1,0 +1,483 @@
+{
+  "format": "price-list-builder-backup",
+  "version": 1,
+  "exportedAt": "2026-12-05T20:18:59.278Z",
+  "settings": {
+    "language": "en",
+    "vatRates": [
+      {
+        "id": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+        "basisPoints": 2550,
+        "label": "General rate"
+      },
+      {
+        "id": "78220722-0bad-449a-9587-1c9f25f37ffa",
+        "basisPoints": 1350,
+        "label": "Food and restaurants"
+      },
+      {
+        "id": "bab7f93d-a17b-48ba-a755-08b6c3c0fe02",
+        "basisPoints": 1000,
+        "label": "Books, medicines, transport, accommodation"
+      },
+      {
+        "id": "6461d826-d619-4252-9648-3434afa3311c",
+        "basisPoints": 0,
+        "label": "Zero rate"
+      }
+    ],
+    "defaultVatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+    "defaultCurrency": "EUR",
+    "defaultTemplateId": "builtin-classic"
+  },
+  "company": {
+    "name": "Brightway Property Services Ltd",
+    "businessId": "1234567-8",
+    "address": "12 Example Street\n00100 Helsinki, Finland",
+    "phone": "+358 40 123 4567",
+    "email": "sales@example.com",
+    "website": "www.example.com",
+    "logo": {
+      "type": "image/png",
+      "data": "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",
+      "width": 360,
+      "height": 360
+    }
+  },
+  "templates": [
+    {
+      "builtIn": false,
+      "fontSize": 10,
+      "textColor": "#1f2328",
+      "pageSize": "A4",
+      "logoPosition": "right",
+      "logoHeight": 48,
+      "showDescriptions": true,
+      "showUnits": true,
+      "showVatColumn": false,
+      "stripedRows": false,
+      "showPageNumbers": true,
+      "id": "fc2a8b25-44aa-433d-95a9-dcf7ab1af046",
+      "name": "Modern (own)",
+      "style": "modern",
+      "font": "helvetica",
+      "accentColor": "#7c3aed"
+    }
+  ],
+  "priceLists": [
+    {
+      "id": "56df69b0-1564-4b01-a2bc-a6e5c1b3c35e",
+      "name": "Cleaning services 2027",
+      "title": "Cleaning services 2027",
+      "intro": "Home cleaning, window cleaning and extras in the Helsinki region.",
+      "notes": "Billed in half hours, minimum charge 2 hours. Cancel by noon on the previous working day.",
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-12-31",
+      "currency": "EUR",
+      "language": "en",
+      "templateId": "builtin-classic",
+      "priceEntry": "gross",
+      "priceDisplay": "gross",
+      "categories": [
+        {
+          "id": "279e37fd-fb39-4a21-acdb-becae37edcb9",
+          "name": "Home cleaning",
+          "description": "Our cleaners bring their own equipment and eco-labelled products.",
+          "rows": [
+            {
+              "id": "abe08304-d733-449d-a342-247344f831c6",
+              "name": "Regular cleaning",
+              "description": "Vacuuming, dusting, kitchen and bathrooms.",
+              "unit": "h",
+              "price": 5200,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "f73b3449-7b18-4ea4-a658-f773eab7da8c",
+              "name": "Deep cleaning",
+              "description": "Regular cleaning plus cabinet fronts, doors and skirting boards.",
+              "unit": "h",
+              "price": 5800,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "76551ca0-2129-4a08-8172-a32f43154d04",
+              "name": "Move-out cleaning, 1-bedroom flat",
+              "description": "All surfaces, cabinets inside, appliances and windows from inside.",
+              "unit": "visit",
+              "price": 29000,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": true
+            },
+            {
+              "id": "bef34364-bd8e-496f-a9eb-0db993761468",
+              "name": "Move-out cleaning, 2-bedroom flat",
+              "description": "",
+              "unit": "visit",
+              "price": 38000,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": true
+            }
+          ]
+        },
+        {
+          "id": "86f296f6-d834-4822-8921-87fb2cd44263",
+          "name": "Window cleaning",
+          "description": "",
+          "rows": [
+            {
+              "id": "e7cc2b25-5a10-46e6-996a-315c274ae2cb",
+              "name": "Window cleaning, apartment",
+              "description": "Inside, outside and between the panes.",
+              "unit": "window",
+              "price": 1800,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "118046fc-1e78-496f-847c-b4dff96e293c",
+              "name": "Window cleaning, house",
+              "description": "",
+              "unit": "window",
+              "price": 2200,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "55d416b3-c7d2-49d2-8e90-292620c71a21",
+              "name": "Balcony glazing",
+              "description": "",
+              "unit": "pane",
+              "price": 950,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        },
+        {
+          "id": "118602f6-9cf9-4a98-b62b-12ab05949138",
+          "name": "Extras",
+          "description": "",
+          "rows": [
+            {
+              "id": "db8fe59d-e2ec-4c77-af74-f7d88b0101ec",
+              "name": "Oven and cooker hood cleaning",
+              "description": "",
+              "unit": "visit",
+              "price": 6900,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "41e3b384-3ed6-4062-85f3-d76bed0c1fa6",
+              "name": "Fridge cleaning",
+              "description": "",
+              "unit": "visit",
+              "price": 3900,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "39c49562-e22e-49c1-9f3d-0fd9a8e94165",
+              "name": "Fabric sofa cleaning",
+              "description": "Wet cleaning; drying time about 6 hours.",
+              "unit": "seat",
+              "price": 4500,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "d44f38d7-e493-4ae2-8562-1b4a5457bbb6",
+              "name": "Key holding",
+              "description": "",
+              "unit": "month",
+              "price": 600,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        }
+      ],
+      "createdAt": "2026-12-05T20:18:53.852Z",
+      "updatedAt": "2026-12-05T20:18:53.852Z"
+    },
+    {
+      "id": "8aef85ca-289f-4aaf-b83e-081fe2db7841",
+      "name": "Property maintenance for businesses",
+      "title": "Property maintenance price list",
+      "intro": "Prices for housing companies and businesses. Contract customers get a fixed monthly price on request.",
+      "notes": "Payment terms 14 days net. Travel within Helsinki, Espoo and Vantaa is included.",
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-12-31",
+      "currency": "EUR",
+      "language": "en",
+      "templateId": "builtin-modern",
+      "priceEntry": "net",
+      "priceDisplay": "both",
+      "categories": [
+        {
+          "id": "cc1e9755-e144-45c9-85c3-feaf73635aed",
+          "name": "Property maintenance",
+          "description": "Work for contract customers is done on weekdays 7 am – 4 pm.",
+          "rows": [
+            {
+              "id": "fa49e68d-ad7f-4ac3-88e2-577108b3e918",
+              "name": "Caretaker work",
+              "description": "",
+              "unit": "h",
+              "price": 5800,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "c5ab41e8-7363-4d1a-b86b-f7f0b5e3c970",
+              "name": "Repairs, contract customer",
+              "description": "Taps, locks and light fittings.",
+              "unit": "h",
+              "price": 6200,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "102690be-0d30-4c6c-b9e5-21666f8e77d0",
+              "name": "Heating room inspection",
+              "description": "",
+              "unit": "visit",
+              "price": 8500,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "7c783814-4e3a-4272-a795-4b5a9ce4a004",
+              "name": "Ventilation filter change",
+              "description": "Price without the filter.",
+              "unit": "pc",
+              "price": 2400,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        },
+        {
+          "id": "1a992d3c-a730-477e-a578-86e2d9ad9e89",
+          "name": "Outdoor areas",
+          "description": "",
+          "rows": [
+            {
+              "id": "7ee51aea-129c-41ff-8329-92f1a726131d",
+              "name": "Snow clearing by tractor",
+              "description": "",
+              "unit": "h",
+              "price": 9500,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "7fcf58b1-1fcd-4619-9c51-fc1acff209cb",
+              "name": "Snow clearing by hand",
+              "description": "",
+              "unit": "h",
+              "price": 5200,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "28575891-4b70-4bf4-a643-1296dd488340",
+              "name": "Gritting",
+              "description": "Includes the grit.",
+              "unit": "visit",
+              "price": 4500,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "9cab6ae0-533f-4b80-9308-96f890dd7c8e",
+              "name": "Lawn mowing",
+              "description": "",
+              "unit": "h",
+              "price": 5600,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        },
+        {
+          "id": "c3c5c602-badd-470d-a6a7-c3faa411855b",
+          "name": "On-call service",
+          "description": "Available around the clock, weekends included.",
+          "rows": [
+            {
+              "id": "00188480-5a08-4ba4-bb80-190927b3f69b",
+              "name": "Call-out on weekdays 4 pm – 10 pm",
+              "description": "",
+              "unit": "visit",
+              "price": 12000,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "52a96ce4-b7bc-47c2-9b1d-b94b9e8122f6",
+              "name": "Call-out at night and at weekends",
+              "description": "",
+              "unit": "visit",
+              "price": 18000,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "9a38777e-8e92-4ce4-b8e4-471ab8ccc9e2",
+              "name": "Extra hour during a call-out",
+              "description": "",
+              "unit": "h",
+              "price": 7800,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        }
+      ],
+      "createdAt": "2026-12-05T20:18:53.853Z",
+      "updatedAt": "2026-12-05T20:18:53.853Z"
+    },
+    {
+      "id": "a093e4ab-2c58-4fbc-a52c-af5d5020436e",
+      "name": "Siivouspalvelut 2027 (suomeksi)",
+      "title": "Siivouspalvelut 2027",
+      "intro": "Kotisiivous, ikkunanpesu ja lisäpalvelut pääkaupunkiseudulla.",
+      "notes": "Laskutamme alkavilta puolilta tunneilta, vähimmäisveloitus 2 tuntia.",
+      "validFrom": "2027-01-01",
+      "validUntil": "2027-12-31",
+      "currency": "EUR",
+      "language": "fi",
+      "templateId": "builtin-elegant",
+      "priceEntry": "gross",
+      "priceDisplay": "gross",
+      "categories": [
+        {
+          "id": "4da8fc35-7455-481f-bcb2-0cddb926d621",
+          "name": "Kotisiivous",
+          "description": "Siivoojamme tuovat mukanaan välineet ja ympäristömerkityt aineet.",
+          "rows": [
+            {
+              "id": "234d0df8-f233-409c-a332-d5065409a607",
+              "name": "Ylläpitosiivous",
+              "description": "Imurointi, pintojen pyyhintä, keittiö ja märkätilat.",
+              "unit": "h",
+              "price": 5200,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "e7f48072-3ce7-445b-8024-416010feb5ce",
+              "name": "Perusteellinen siivous",
+              "description": "Ylläpitosiivouksen lisäksi kaapistojen ulkopinnat, ovet ja listat.",
+              "unit": "h",
+              "price": 5800,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "24606934-731d-409b-9931-553ea31a3b86",
+              "name": "Muuttosiivous, kaksio",
+              "description": "Kaikki pinnat, kaapit sisältä, kodinkoneet ja ikkunat sisäpuolelta.",
+              "unit": "kerta",
+              "price": 29000,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": true
+            },
+            {
+              "id": "58d97a5e-a1d2-4109-9723-7406f45d0153",
+              "name": "Muuttosiivous, kolmio",
+              "description": "",
+              "unit": "kerta",
+              "price": 38000,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": true
+            }
+          ]
+        },
+        {
+          "id": "6a2e0488-1378-4c5e-8bec-0d4861e37172",
+          "name": "Ikkunanpesu",
+          "description": "",
+          "rows": [
+            {
+              "id": "1283ad3d-7bc8-41a4-a2a6-bb2951d9aa67",
+              "name": "Ikkunanpesu, kerrostalo",
+              "description": "Sisä- ja ulkopinnat sekä välit.",
+              "unit": "ikkuna",
+              "price": 1800,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "6bd4fe1d-2bbb-4028-a5e7-96fba3b145ce",
+              "name": "Ikkunanpesu, omakotitalo",
+              "description": "",
+              "unit": "ikkuna",
+              "price": 2200,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "7848a268-b13e-42ce-a1dc-af55a3648ea9",
+              "name": "Parvekelasien pesu",
+              "description": "",
+              "unit": "lasi",
+              "price": 950,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        },
+        {
+          "id": "a8e6fd4f-7e5d-433e-9324-f02768cef60f",
+          "name": "Lisäpalvelut",
+          "description": "",
+          "rows": [
+            {
+              "id": "1ecfc4ea-1492-4783-99a3-d930b236f7c7",
+              "name": "Uunin ja liesituulettimen puhdistus",
+              "description": "",
+              "unit": "kerta",
+              "price": 6900,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "668ce120-9f41-49a2-9032-8e051d3d9a11",
+              "name": "Jääkaapin pesu",
+              "description": "",
+              "unit": "kerta",
+              "price": 3900,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "d94228c5-bab7-42a1-bca2-a42acbbe713d",
+              "name": "Tekstiilisohvan pesu",
+              "description": "Märkäpesu, kuivumisaika noin 6 tuntia.",
+              "unit": "istuin",
+              "price": 4500,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            },
+            {
+              "id": "61de4615-7b91-4259-9393-928aa3933e05",
+              "name": "Avainten säilytys",
+              "description": "",
+              "unit": "kk",
+              "price": 600,
+              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "fromPrice": false
+            }
+          ]
+        }
+      ],
+      "createdAt": "2026-12-05T20:18:53.854Z",
+      "updatedAt": "2026-12-05T20:18:53.854Z"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+# Contributing
+
+Thank you for helping to improve Price List Builder. Bug reports, translations, templates, documentation and code
+are all welcome.
+
+## Reporting issues
+
+- Search the existing issues first.
+- For bugs, describe what you did, what you expected and what happened, and include the version, browser and
+  operating system. If a CSV file or backup does not import, attach a small file that shows the problem, with any
+  real customer or price data removed.
+- Report security problems privately as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## Development setup
+
+Requirements: Node.js 24 or later and npm.
+
+```bash
+npm ci
+npm run dev    # http://localhost:5173
+```
+
+## Before you open a pull request
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+CI runs the same steps, plus a dependency licence check, `npm audit`, a check that the build has no inline scripts
+or styles, and a Docker smoke test.
+
+## Guidelines
+
+- **Small, focused pull requests** with a clear description of the change and why it is needed.
+- **Tests:** add or update tests with every behaviour change. Money, VAT, CSV, backup and layout changes need unit
+  tests in `test/`; user interface changes need a test in `test/app.test.tsx` when they change a workflow.
+- **Money:** amounts are integers in cents. Never use floating-point arithmetic for prices; use the functions in
+  `src/domain/money.ts`.
+- **Data model:** a change to stored data needs a backup format version, a migration in `src/storage/db.ts` and
+  validation in `src/io/backup.ts`.
+- **Security:** never insert raw HTML (ESLint refuses `dangerouslySetInnerHTML` and `innerHTML`), never add inline
+  scripts or styles (the Content-Security-Policy refuses them), and do not add network requests: the application
+  must work without any server or external service.
+- **Translations:** every text is in `src/i18n/en.ts` and `src/i18n/fi.ts`; TypeScript checks that both have the
+  same keys. Texts printed in documents are in `src/document/labels.ts`.
+- **Accessibility:** controls need visible labels or `aria-label`s, keyboard access and visible focus.
+- **Dependencies:** only add a dependency when it is clearly needed. Its licence must be on the allow list in
+  `scripts/check-licenses.mjs`.
+- **Screenshots:** when the user interface changes visibly, update them with `scripts/screenshots.mjs`.
+
+## Commit messages
+
+Use the imperative mood and explain why, for example “Keep category headings with their first row”.
+
+## License
+
+By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).
