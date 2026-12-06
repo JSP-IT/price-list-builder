@@ -79,12 +79,14 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker compose up -d --build
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.1
 ```
+
+or, from a clone of this repository, `docker compose up -d --build`.
 
 Open http://localhost:8080 (set `PORT=9000` to use another port).
 
-**From a release:** download `price-list-builder-v0.1.0.zip` from the
+**From a release:** download `price-list-builder-v0.1.1.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
