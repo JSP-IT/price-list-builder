@@ -1,0 +1,12 @@
+﻿Kategoria;Nimi;Kuvaus;Yksikkö;Hinta alv 0;Hinta sis. alv;Alv;Alkaen
+Kotisiivous;Ylläpitosiivous;Imurointi, pintojen pyyhintä, keittiö ja märkätilat.;h;41,43;52,00;25,5;
+Kotisiivous;Perusteellinen siivous;Ylläpitosiivouksen lisäksi kaapistojen ulkopinnat, ovet ja listat.;h;46,22;58,00;25,5;
+Kotisiivous;Muuttosiivous, kaksio;Kaikki pinnat, kaapit sisältä, kodinkoneet ja ikkunat sisäpuolelta.;kerta;231,08;290,00;25,5;kyllä
+Kotisiivous;Muuttosiivous, kolmio;;kerta;302,79;380,00;25,5;kyllä
+Ikkunanpesu;Ikkunanpesu, kerrostalo;Sisä- ja ulkopinnat sekä välit.;ikkuna;14,34;18,00;25,5;
+Ikkunanpesu;Ikkunanpesu, omakotitalo;;ikkuna;17,53;22,00;25,5;
+Ikkunanpesu;Parvekelasien pesu;;lasi;7,57;9,50;25,5;
+Lisäpalvelut;Uunin ja liesituulettimen puhdistus;;kerta;54,98;69,00;25,5;
+Lisäpalvelut;Jääkaapin pesu;;kerta;31,08;39,00;25,5;
+Lisäpalvelut;Tekstiilisohvan pesu;Märkäpesu, kuivumisaika noin 6 tuntia.;istuin;35,86;45,00;25,5;
+Lisäpalvelut;Avainten säilytys;;kk;4,78;6,00;25,5;

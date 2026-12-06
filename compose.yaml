@@ -1,0 +1,15 @@
+# docker compose up -d   then open http://localhost:8080 (set PORT to use another port)
+services:
+  app:
+    build: .
+    image: price-list-builder:local
+    ports:
+      - "${PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
