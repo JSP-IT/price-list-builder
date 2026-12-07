@@ -1,4 +1,7 @@
 # docker compose up -d   then open http://localhost:8080 (set PORT to use another port)
+#
+# This runs the app in local mode: no settings are needed, and the price lists stay in each user's own browser.
+# For server mode (single sign-on and shared data) see "Server mode" in the README.
 services:
   app:
     build: .

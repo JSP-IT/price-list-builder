@@ -78,7 +78,7 @@ jobs:
             --label org.opencontainers.image.revision="${GITHUB_SHA}" \
             --label org.opencontainers.image.licenses=MIT \
             --label org.opencontainers.image.title="Price List Builder" \
-            --label org.opencontainers.image.description="Branded product and service price lists in the browser; data stays on your device" \
+            --label org.opencontainers.image.description="Branded product and service price lists: in the browser on your device, or shared on a server with single sign-on" \
             --tag "$image:$version" --tag "$image:${version%.*}" \
             --push .
           docker logout ghcr.io

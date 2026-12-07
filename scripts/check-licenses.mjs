@@ -13,9 +13,16 @@ const tree = JSON.parse(
 );
 
 const seen = new Map();
+// A package can appear more than once: once with its dependencies and elsewhere as a "deduped" entry without them
+// (for example pdf-lib, used by both the web app and the server workspace). Every entry is walked, so the
+// dependencies are found whichever entry comes first; the npm ls tree has no cycles.
 (function walk(node) {
   for (const dep of Object.values(node.dependencies ?? {})) {
-    if (!dep.path || seen.has(dep.path)) continue;
+    if (!dep.path) continue;
+    if (seen.has(dep.path)) {
+      walk(dep);
+      continue;
+    }
     let license = 'UNKNOWN';
     try {
       const pkg = JSON.parse(readFileSync(join(dep.path, 'package.json'), 'utf8'));
