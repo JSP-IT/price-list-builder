@@ -1,4 +1,5 @@
-// Single sign-on and the JSP Business Suite summary and feed endpoints (integration contract version 1).
+// Single sign-on and the JSP Business Suite endpoints (integration contract version 1): summary, feed, agenda and
+// demo data.
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -8,9 +9,10 @@ import { cookie, parseCookies, sessionCookie } from '../http.ts';
 import { linkIdentity } from '../auth/link.ts';
 import { pickLang, SSO_ERROR_CSS, ssoErrorPage, type SsoError } from '../auth/messages.ts';
 import { OidcUnavailableError, roleFromToken, safeNext, type Identity } from '../auth/oidc.ts';
-import { createSession, ROLES, SESSION_COOKIE } from '../auth/sessions.ts';
-import { isTimeZone, localDate, serverTimeZone } from '../services/dates.ts';
-import { suiteFeedItems, suiteSummaryItems } from '../services/suite.ts';
+import { createSession, ROLES, SESSION_COOKIE, type Role } from '../auth/sessions.ts';
+import { daysBetween, isTimeZone, localDate, serverTimeZone } from '../services/dates.ts';
+import { addDemo, demoStatus, removeDemo, type DemoStatus } from '../services/demo.ts';
+import { MAX_AGENDA_DAYS, suiteAgendaItems, suiteFeedItems, suiteSummaryItems } from '../services/suite.ts';
 import { isIsoDate, type Language } from '../shared.ts';
 
 /**
@@ -19,11 +21,20 @@ import { isIsoDate, type Language } from '../shared.ts';
  */
 export const OIDC_COOKIE = `${SESSION_COOKIE.split('_')[0]}_oidc`;
 
+const dateParam = z.string().refine((s) => isIsoDate(s) && s >= '2000-01-01' && s <= '2199-12-31', 'Expected a date YYYY-MM-DD');
+const tzParam = z.string().max(64).refine(isTimeZone, 'Unknown time zone');
+
 /** Query of the feed: the day and the IANA time zone that defines it, both optional. */
-export const feedQuery = z.object({
-  date: z.string().refine((s) => isIsoDate(s) && s >= '2000-01-01' && s <= '2199-12-31', 'Expected a date YYYY-MM-DD').optional(),
-  tz: z.string().max(64).refine(isTimeZone, 'Unknown time zone').optional(),
-});
+export const feedQuery = z.object({ date: dateParam.optional(), tz: tzParam.optional() });
+
+/** Query of the agenda: the first and last day (required, at most 92 days) and the IANA time zone (optional). */
+export const agendaQuery = z
+  .object({ from: dateParam, to: dateParam, tz: tzParam.optional() })
+  .refine((q) => q.to >= q.from, { message: 'to must not be before from', path: ['to'] })
+  .refine((q) => daysBetween(q.from, q.to) < MAX_AGENDA_DAYS, { message: `At most ${MAX_AGENDA_DAYS} days`, path: ['to'] });
+
+/** Query of adding demo data: the IANA time zone of "today", optional. */
+export const demoQuery = z.object({ tz: tzParam.optional() });
 
 function sameString(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -99,7 +110,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
    * The person behind a JSP Business Suite request, from the provider's bearer access token: linked like at sign-in,
    * with the role from the token. Answers 401, 403 or 503 itself and then returns null.
    */
-  const suitePerson = async (req: FastifyRequest, reply: FastifyReply): Promise<{ lang: Language } | null> => {
+  const suitePerson = async (req: FastifyRequest, reply: FastifyReply): Promise<{ lang: Language; userId: number; role: Role } | null> => {
     reply.header('Cache-Control', 'no-store');
     const bearer = /^Bearer +([A-Za-z0-9._~+/-]+=*) *$/i.exec(req.headers.authorization ?? '')?.[1];
     if (!bearer) {
@@ -118,13 +129,14 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
       reply.status(401).header('WWW-Authenticate', 'Bearer error="invalid_token"').send({ error: 'invalid_token', message: 'Invalid access token' });
       return null;
     }
-    const link = linkIdentity(ctx.db, identity, roleFromToken(identity.roles, ROLES), ctx.now());
-    if (!link.ok) {
+    const role = roleFromToken(identity.roles, ROLES);
+    const link = linkIdentity(ctx.db, identity, role, ctx.now());
+    if (!link.ok || !role) {
       reply.status(403).send({ error: 'forbidden', message: 'No access to this app' });
       return null;
     }
-    // Every role may open every price list, so the answers are the same for everyone with access.
-    return { lang: pickLang(req.headers['accept-language']) };
+    // Every role may open every price list, so the summary, feed and agenda are the same for everyone with access.
+    return { lang: pickLang(req.headers['accept-language']), userId: link.userId, role };
   };
 
   /** Numbers for the JSP Business Suite dashboard, for a bearer access token of the provider. */
@@ -142,5 +154,66 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     // Without them: today in the app's own time zone.
     const day = { date: q.date ?? localDate(ctx.now()), tz: q.tz ?? serverTimeZone() };
     return { contract: 1, app: APP_ID, date: day.date, items: suiteFeedItems(ctx.db, person.lang, config.publicUrl ?? '', day, ctx.now()) };
+  });
+
+  /**
+   * The dated things of a range of days for the suite's calendars: `?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>`.
+   * The same items as the feed's agenda items; price lists have none, so the list is empty.
+   */
+  app.get('/api/suite/agenda', async (req, reply) => {
+    const person = await suitePerson(req, reply);
+    if (!person) return reply;
+    const q = agendaQuery.parse(req.query);
+    const range = { from: q.from, to: q.to, tz: q.tz ?? serverTimeZone() };
+    return { contract: 1, app: APP_ID, from: range.from, to: range.to, items: suiteAgendaItems(ctx.db, person.lang, config.publicUrl ?? '', range) };
+  });
+
+  const demoAnswer = (demo: DemoStatus) => ({ contract: 1, app: APP_ID, demo });
+
+  /** Whether the suite's example data is present, for anyone with a role. */
+  app.get('/api/suite/demo', async (req, reply) => {
+    const person = await suitePerson(req, reply);
+    if (!person) return reply;
+    return demoAnswer(demoStatus(ctx.db));
+  });
+
+  // Adding and removing the example data is for administrators. The suite may send these without a body, or with an
+  // empty JSON body; whatever it sends is ignored.
+  await app.register(async (scope) => {
+    scope.removeAllContentTypeParsers();
+    scope.addContentTypeParser('*', { parseAs: 'string', bodyLimit: 1024 }, (_req, _body, done) => done(null, undefined));
+
+    const admin = async (req: FastifyRequest, reply: FastifyReply) => {
+      const person = await suitePerson(req, reply);
+      if (!person) return null;
+      if (person.role !== 'admin') {
+        reply.status(403).send({ error: 'forbidden', message: 'Only an administrator can add or remove demo data' });
+        return null;
+      }
+      return person;
+    };
+
+    /** Adds a fresh set of example data (`?tz=<IANA zone>` for "today"), replacing earlier example data. */
+    scope.post('/api/suite/demo', async (req, reply) => {
+      const person = await admin(req, reply);
+      if (!person) return reply;
+      const q = demoQuery.parse(req.query);
+      const demo = addDemo(ctx.db, {
+        userId: person.userId,
+        lang: person.lang,
+        tz: q.tz ?? serverTimeZone(),
+        now: ctx.now(),
+        ensureDefaults: (lang) => ctx.records.ensureDefaults(lang),
+      });
+      return demoAnswer(demo);
+    });
+
+    /** Removes the example data and nothing else. */
+    scope.delete('/api/suite/demo', async (req, reply) => {
+      const person = await admin(req, reply);
+      if (!person) return reply;
+      removeDemo(ctx.db, person.userId, ctx.now());
+      return demoAnswer(demoStatus(ctx.db));
+    });
   });
 }

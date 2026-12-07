@@ -1,4 +1,4 @@
-// Calendar dates and instants in time zones, for the JSP Business Suite summary and feed.
+// Calendar dates and instants in time zones, for the JSP Business Suite summary, feed, agenda and demo data.
 
 /** Local calendar date (server time zone, set with TZ) as YYYY-MM-DD. */
 export function localDate(d: Date): string {
@@ -94,4 +94,14 @@ export function formatInZone(ms: number, tz: string): string {
     `${String(z.year).padStart(4, '0')}-${pad(z.month)}-${pad(z.day)}T${pad(z.hour)}:${pad(z.minute)}:${pad(z.second)}` +
     `${off < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
   );
+}
+
+/** The calendar date (YYYY-MM-DD) of an instant in a time zone. */
+export function dateInZone(ms: number, tz: string): string {
+  return formatInZone(ms, tz).slice(0, 10);
+}
+
+/** Whole days from one YYYY-MM-DD date to another (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }

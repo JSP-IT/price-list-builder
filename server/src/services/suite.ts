@@ -1,6 +1,7 @@
-// What this app shows on the JSP Business Suite dashboard (integration contract version 1): a few numbers (summary)
-// and the price lists created or changed during a day (the "Today" feed). Every role may open every price list, so
-// both show the same for everyone.
+// What this app shows on the JSP Business Suite dashboard (integration contract version 1): a few numbers (summary),
+// the price lists created or changed during a day (the "Today" feed) and the dated things of a range of days (the
+// agenda, which is empty: price lists have no due dates). Every role may open every price list, so all of them show
+// the same for everyone.
 import { createHash } from 'node:crypto';
 import type { Db } from '../db/database.ts';
 import { rowCount, type Language, type PriceList } from '../shared.ts';
@@ -34,8 +35,19 @@ export interface FeedDay {
   tz: string;
 }
 
+/** The days of the agenda, from and to inclusive, and the IANA time zone that defines them. */
+export interface AgendaRange {
+  from: string;
+  to: string;
+  tz: string;
+}
+
 /** At most this many items in a feed answer. */
 export const MAX_FEED_ITEMS = 50;
+
+/** At most this many items in an agenda answer, and at most this many days in its range. */
+export const MAX_AGENDA_ITEMS = 500;
+export const MAX_AGENDA_DAYS = 92;
 
 /** Price lists changed within this many days count as recently changed. */
 export const RECENT_DAYS = 30;
@@ -90,7 +102,8 @@ export function suiteSummaryItems(db: Db, lang: Language, publicUrl: string, now
   return [
     { id: 'price_lists', label: l.price_lists, value: rows.length, tone: 'neutral', url },
     { id: 'changed_recently', label: l.changed_recently, value: recent, tone: 'neutral', url },
-    { id: 'without_rows', label: l.without_rows, value: empty, tone: 'neutral', url },
+    // A price list without rows is an unfinished document.
+    { id: 'without_rows', label: l.without_rows, value: empty, tone: empty > 0 ? 'warning' : 'neutral', url },
   ];
 }
 
@@ -100,9 +113,25 @@ function feedId(id: string, what: string): string {
   return `list:${safe}:${what}`;
 }
 
+/** Feed and agenda items in the order of the contract: by time, then by id. */
+const byTime = (a: { at: number; item: FeedItem }, b: { at: number; item: FeedItem }) => a.at - b.at || a.item.id.localeCompare(b.item.id);
+
 /**
- * The price lists created or changed during the day, up to now, with who did it. A list created and changed again the
- * same day has both. The app has no agenda: price lists have no due dates.
+ * The agenda items of the days from `range.from` to `range.to`: what is on each day, with the same ids as in the feed
+ * of that day. Price lists have no due dates, meetings or deadlines (their validity period is text printed on the
+ * document), so there is nothing on any day and the answer is always empty. The feed takes its agenda items from here.
+ */
+export function suiteAgendaItems(_db: Db, _lang: Language, _publicUrl: string, _range: AgendaRange): FeedItem[] {
+  const items: { at: number; item: FeedItem }[] = [];
+  return items
+    .sort(byTime)
+    .slice(0, MAX_AGENDA_ITEMS)
+    .map((i) => i.item);
+}
+
+/**
+ * The day's agenda items (none: see suiteAgendaItems) and the price lists created or changed during the day, up to
+ * now, with who did it. A list created and changed again the same day has both.
  */
 export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: FeedDay, now: Date): FeedItem[] {
   const l = feedLabels[lang];
@@ -128,7 +157,7 @@ export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: F
     updated_by_name: string | null;
   }[];
 
-  const items: { at: number; item: FeedItem }[] = [];
+  const items = suiteAgendaItems(db, lang, publicUrl, { from: day.date, to: day.date, tz: day.tz }).map((item) => ({ at: Date.parse(item.time), item }));
   for (const r of rows) {
     const list = JSON.parse(r.data) as PriceList;
     const name = list.name.trim() || list.title.trim() || l.unnamed;
@@ -150,7 +179,7 @@ export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: F
     if (r.version > 1 && r.updated_at >= start && r.updated_at < end && r.updated_at !== r.created_at) add('changed', r.updated_at, r.updated_by_name);
   }
   return items
-    .sort((a, b) => a.at - b.at || a.item.id.localeCompare(b.item.id))
+    .sort(byTime)
     .slice(0, MAX_FEED_ITEMS)
     .map((i) => i.item);
 }

@@ -102,6 +102,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
     app.addHook('onRequest', async (req: FastifyRequest) => {
       if (!pathOf(req.url).startsWith('/api/')) return;
+      // The suite endpoints use the provider's bearer access token, never the session cookie. Browsers do not send
+      // such a header by themselves, so their changes (demo data) need no CSRF header; they ignore any body.
+      if (pathOf(req.url).startsWith('/api/suite/')) return;
       const method = req.method.toUpperCase();
       const write = !['GET', 'HEAD', 'OPTIONS'].includes(method);
       if (write && req.headers[CSRF_HEADER] !== CSRF_VALUE) throw new HttpError(403, 'Missing or invalid request header', 'csrf');

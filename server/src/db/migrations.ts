@@ -54,4 +54,17 @@ CREATE INDEX records_kind_updated ON records (kind, updated_at);
 CREATE INDEX records_kind_created ON records (kind, created_at);
 `,
   },
+  {
+    version: 2,
+    name: '002_demo_data',
+    sql: `
+-- Example data added for JSP Business Suite (POST /api/suite/demo) is marked, so that it can be removed again without
+-- touching real data. Demo users are example people who can never sign in. A single settings or company record that
+-- the demo filled in while it was still empty or default keeps its earlier data in demo_original, which is put back
+-- when the demo data is removed.
+ALTER TABLE users ADD COLUMN demo INTEGER NOT NULL DEFAULT 0 CHECK (demo IN (0, 1));
+ALTER TABLE records ADD COLUMN demo INTEGER NOT NULL DEFAULT 0 CHECK (demo IN (0, 1));
+ALTER TABLE records ADD COLUMN demo_original TEXT;
+`,
+  },
 ];

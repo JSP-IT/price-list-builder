@@ -7,7 +7,7 @@
 // All amounts are at most LIMITS.maxPrice (about 1e11 cents) and VAT rates at most 100 %, so every intermediate
 // product stays far below Number.MAX_SAFE_INTEGER (about 9e15) and integer arithmetic on numbers is exact.
 
-import { LIMITS, type CurrencyCode, type Language, type PriceEntry } from './types';
+import { LIMITS, type CurrencyCode, type Language, type PriceEntry } from './types.ts';
 
 const BASIS = 10_000;
 
