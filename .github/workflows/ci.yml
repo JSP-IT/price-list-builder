@@ -55,27 +55,50 @@ jobs:
           persist-credentials: false
       - name: Build image
         run: docker build -t price-list-builder:ci .
-      - name: Smoke test
+      - name: Smoke test (local mode)
         run: |
           docker run -d --name plb -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true price-list-builder:ci
           for i in $(seq 1 30); do
-            if curl -fsS -o /dev/null http://127.0.0.1:8080/; then break; fi
+            if curl -fsS -o /dev/null http://127.0.0.1:8080/healthz; then break; fi
             sleep 1
           done
           curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">'
           curl -fsSI http://127.0.0.1:8080/ | grep -qi "content-security-policy: default-src 'self'"
           curl -fsSI http://127.0.0.1:8080/ | grep -qi 'x-frame-options: DENY'
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi 'cache-control: no-cache'
           asset=$(curl -fsS http://127.0.0.1:8080/ | grep -o 'assets/index-[^"]*\.js' | head -1)
           curl -fsSI "http://127.0.0.1:8080/$asset" | grep -qi 'cache-control: public, max-age=31536000, immutable'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing)" = "404"
-          test "$(docker inspect -f '{{.Config.User}}' plb)" != "root"
+          curl -fsS http://127.0.0.1:8080/api/config | grep -q '"mode":"local"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/data)" = "404"
+          test "$(docker inspect -f '{{.Config.User}}' plb)" = "node"
           for i in $(seq 1 20); do
             status=$(docker inspect -f '{{.State.Health.Status}}' plb)
             test "$status" = "healthy" && break
             sleep 2
           done
           test "$status" = "healthy"
-          docker rm -f plb
+          docker rm -f -v plb
+      - name: Smoke test (server mode)
+        run: |
+          # A misconfigured server refuses to start with a clear message.
+          if docker run --rm -e OIDC_ISSUER=https://auth.example.test/realms/suite price-list-builder:ci > out.txt 2>&1; then
+            echo "::error::The server started without PUBLIC_URL and OIDC_CLIENT_SECRET"; exit 1
+          fi
+          grep -q 'PUBLIC_URL is required' out.txt
+          docker run -d --name plb -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -e OIDC_ISSUER=https://auth.example.test/realms/suite -e PUBLIC_URL=http://127.0.0.1:8080 -e OIDC_CLIENT_SECRET=ci \
+            price-list-builder:ci
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8080/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/api/config | grep -q '"mode":"server"'
+          curl -fsS http://127.0.0.1:8080/api/auth/status | grep -q '"user":null'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/data)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/suite/summary)" = "401"
+          docker exec plb test -f /data/price-list-builder.db
+          docker rm -f -v plb
       - name: Build the arm64 image as the release does
         run: |
           docker buildx create --name ci --use

@@ -7,6 +7,7 @@ import { LIMITS, type Company } from '../domain/types';
 import { useI18n, type MessageKey } from '../i18n';
 import { readBytes } from '../io/files';
 import { ImageValidationError, logoDataUrl, validateLogo } from '../io/image';
+import { useAccess } from '../session';
 import { useStore, useStoreState } from '../storage/context';
 
 type TextKey = Exclude<keyof Company, 'logo' | 'address'>;
@@ -16,6 +17,8 @@ export function CompanyPage() {
   const store = useStore();
   const { data } = useStoreState();
   const notify = useToast();
+  // In server mode the company details are shared: only administrators change them.
+  const { canAdmin } = useAccess();
   const [logoError, setLogoError] = useState('');
   const [dragging, setDragging] = useState(false);
   const company = data.company;
@@ -53,7 +56,8 @@ export function CompanyPage() {
       <div className="page">
         <h1>{t('company.title')}</h1>
         <p className="muted">{t('company.intro')}</p>
-        <div className="card">
+        {!canAdmin && <p className="notice">{t('access.companyAdminOnly')}</p>}
+        <fieldset className="card" disabled={!canAdmin}>
           <div className="form-grid">
             <div className="span-2">{text('name', 'text', 'organization')}</div>
             {text('businessId')}
@@ -65,7 +69,7 @@ export function CompanyPage() {
             {text('email', 'email', 'email')}
             {text('website', 'text', 'url')}
           </div>
-        </div>
+        </fieldset>
 
         <div className="card">
           <h2>{t('company.logo')}</h2>
@@ -76,26 +80,28 @@ export function CompanyPage() {
             ) : (
               <div className="logo-preview empty">{t('company.noLogo')}</div>
             )}
-            <div className="logo-actions">
-              <label
-                className={`file-drop${dragging ? ' dragging' : ''}`}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-              >
-                <ImageUp size={22} aria-hidden />
-                <span>{company.logo ? t('company.logoReplace') : t('company.logoChoose')}</span>
-                <input type="file" accept="image/png,image/jpeg" className="visually-hidden" onChange={(e) => void upload(e.target.files?.[0])} data-testid="logo-file" />
-              </label>
-              {company.logo && (
-                <button type="button" className="button button-ghost" onClick={() => set({ logo: null })}>
-                  <Trash2 size={16} aria-hidden /> {t('company.logoRemove')}
-                </button>
-              )}
-            </div>
+            {canAdmin && (
+              <div className="logo-actions">
+                <label
+                  className={`file-drop${dragging ? ' dragging' : ''}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={onDrop}
+                >
+                  <ImageUp size={22} aria-hidden />
+                  <span>{company.logo ? t('company.logoReplace') : t('company.logoChoose')}</span>
+                  <input type="file" accept="image/png,image/jpeg" className="visually-hidden" onChange={(e) => void upload(e.target.files?.[0])} data-testid="logo-file" />
+                </label>
+                {company.logo && (
+                  <button type="button" className="button button-ghost" onClick={() => set({ logo: null })}>
+                    <Trash2 size={16} aria-hidden /> {t('company.logoRemove')}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           {logoError && (
             <p className="notice notice-error" role="alert">

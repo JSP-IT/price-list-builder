@@ -36,7 +36,8 @@ describe('application', () => {
     await start('fi');
     expect(screen.getByRole('heading', { level: 1, name: 'Hinnastot' })).toBeInTheDocument();
     expect(screen.getByText('Ei vielä hinnastoja')).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe('fi');
+    // The language is set on the page in an effect, which may run just after the first paint.
+    await waitFor(() => expect(document.documentElement.lang).toBe('fi'));
   });
 
   it('loads the samples and opens one in the editor with a live preview', async () => {
@@ -120,7 +121,7 @@ describe('application', () => {
     const user = await start('en');
     await user.selectOptions(screen.getByLabelText('Language'), 'fi');
     expect(await screen.findByRole('heading', { level: 1, name: 'Hinnastot' })).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe('fi');
+    await waitFor(() => expect(document.documentElement.lang).toBe('fi'));
   });
 
   it('asks before deleting a price list', async () => {

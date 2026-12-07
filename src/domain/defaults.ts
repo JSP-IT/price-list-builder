@@ -1,5 +1,5 @@
-import { newId, nowIso } from './ids';
-import type { AppData, Category, Company, Language, PriceList, Row, Settings, Template } from './types';
+import { newId, nowIso } from './ids.ts';
+import type { AppData, Category, Company, Language, PriceList, Row, Settings, Template } from './types.ts';
 
 const base: Omit<Template, 'id' | 'name' | 'style' | 'font' | 'accentColor'> = {
   builtIn: true,

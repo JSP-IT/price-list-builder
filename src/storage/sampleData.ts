@@ -15,11 +15,12 @@ async function sampleLogo(): Promise<Logo | null> {
 
 /**
  * Adds the sample price lists. The sample company and its logo are filled in only when no company name has been
- * entered yet, so the user's own details are never overwritten.
+ * entered yet, so the user's own details are never overwritten, and only by someone who may change them (in server
+ * mode the company details are shared and only administrators change them).
  */
-export async function loadSampleData(store: AppStore, language: Language): Promise<number> {
+export async function loadSampleData(store: AppStore, language: Language, canChangeCompany = true): Promise<number> {
   const lists = samplePriceLists(store.data.settings, language);
-  if (!store.data.company.name.trim()) {
+  if (canChangeCompany && !store.data.company.name.trim()) {
     const logo = store.data.company.logo ?? (await sampleLogo());
     store.updateCompany(() => ({ ...sampleCompany(language), logo }));
   }

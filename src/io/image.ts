@@ -3,13 +3,16 @@
 // contain scripts and links.
 
 import { PDFDocument } from 'pdf-lib';
-import { LIMITS, type Logo, type LogoType } from '../domain/types';
+import { LIMITS, type Logo, type LogoType } from '../domain/types.ts';
 
 export type ImageError = 'tooLarge' | 'empty' | 'unsupported' | 'dimensions' | 'corrupt';
 
 export class ImageValidationError extends Error {
-  constructor(readonly code: ImageError) {
+  readonly code: ImageError;
+
+  constructor(code: ImageError) {
     super(`Invalid image: ${code}`);
+    this.code = code;
   }
 }
 

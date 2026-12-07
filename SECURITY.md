@@ -12,22 +12,41 @@ We aim to acknowledge reports within 5 business days and will agree on a fix and
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | Yes |
+| 0.2.x | Yes |
+| 0.1.x | No (update to 0.2; local mode is unchanged) |
 
 ## Scope
 
 Of particular interest: cross-site scripting through price-list text, CSV files, backups or logos; formula
-injection through CSV exports; files that make the application hang or crash the browser tab; and anything that
-sends data off the device.
+injection through CSV exports; files that make the application hang or crash the browser tab; anything that sends
+data off the device in local mode; and in server mode, ways around sign-in, sessions or roles, cross-site request
+forgery, and data that the server stores without validating it.
 
 ## How the application handles your data
 
-- **No server, no accounts, no external services.** The application is a static web page. Price lists, templates,
-  company details and settings are stored only in the browser's IndexedDB on the user's device. The application
-  makes no network requests apart from loading its own files.
+- **Local mode (the default): no server, no accounts, no external services.** The application is a static web page.
+  Price lists, templates, company details and settings are stored only in the browser's IndexedDB on the user's
+  device. The application makes no network requests apart from loading its own files and asking the site's
+  `/api/config` once at start whether it runs in server mode.
+- **Server mode (optional):** the data is stored on the organisation's own server in SQLite and shared by everyone
+  who may sign in. It is sent only between the browser and that server; the server talks only to the configured
+  single sign-on provider.
+  - Sign-in only through OpenID Connect (authorization code flow with PKCE, `state` and `nonce`); ID tokens are
+    checked for their signature, issuer, audience, expiry and nonce. There are no passwords in the app.
+  - Sessions use a random 256-bit token in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` by default in the
+    image). Only the token's SHA-256 hash is stored. Sessions expire after inactivity and after a maximum age, and
+    signing out also ends the session at the provider.
+  - Every change needs the `X-Requested-With: price-list-builder` header, which browsers cannot send cross-site
+    without CORS (not enabled), on top of the `SameSite=Strict` cookie.
+  - Roles (`viewer`, `editor`, `admin`) come from the provider and are checked by the server on every request; a
+    person without a role gets no access. The suite summary and feed endpoints accept only signed access tokens
+    whose audience includes the app's client.
+  - Every record is validated with the same code as backup imports (types, lengths, identifiers, colours, dates,
+    VAT and template references, the logo image) before it is stored; request bodies are size-limited. SQL uses
+    bound parameters only. The database file is created with `0600` permissions.
 - **Output:** all text is rendered through React, which escapes it, and the PDF is drawn with pdf-lib as plain text.
-  ESLint refuses raw HTML in the source. A strict Content-Security-Policy (in [nginx.conf](nginx.conf) and the
-  Docker image) allows scripts, styles and fonts only from the site itself, images only from the site and `data:` or
+  ESLint refuses raw HTML in the source. A strict Content-Security-Policy (in [nginx.conf](nginx.conf) and sent by
+  the server of the Docker image) allows scripts, styles and fonts only from the site itself, images only from the site and `data:` or
   `blob:` URLs, no plugins, no framing and no form submissions.
 - **Logos:** only PNG and JPEG files up to 2 MB and 5,000 × 5,000 pixels are accepted. The type is decided from the
   file's own bytes, not its name. The PNG chunk structure and checksums, or the JPEG end marker, are checked before
@@ -38,19 +57,26 @@ sends data off the device.
   or carriage return with an apostrophe so that spreadsheet programs do not run them as formulas.
 - **Backups:** a backup is validated completely before it replaces anything: types, lengths, identifiers, colours,
   dates, enumerations, VAT and template references, and the logo image. Unknown fields are dropped. The data is then
-  written in one IndexedDB transaction.
+  written in one transaction (IndexedDB in local mode, SQLite in server mode, where only administrators may import).
 
 ## Deployment recommendations
 
 - Serve the application over HTTPS with the headers from [nginx.conf](nginx.conf), in particular the
   Content-Security-Policy.
 - Do not add analytics or other third-party scripts: they would be able to read the price lists in the browser.
+- In server mode, serve the app over HTTPS through a reverse proxy, keep `COOKIE_SECURE` on, keep the client secret
+  in a file (`OIDC_CLIENT_SECRET_FILE`) rather than in the environment where possible, keep the `/data` volume on an
+  encrypted disk and back it up, and give people the least privileged role they need.
 - Browser data is not encrypted by the application. On shared computers, use a separate browser profile, and
   remember that anyone who can use the browser profile can read the price lists.
 
 ## Known limitations
 
-- Data lives in one browser on one device. Clearing site data deletes it; users should export backups regularly.
+- In local mode data lives in one browser on one device. Clearing site data deletes it; users should export backups
+  regularly.
+- In server mode the latest save wins only when it is based on the latest version: a save based on an older version
+  is refused and the person sees the latest version, so their unsaved change to that record is lost and must be made
+  again.
 - Backups are plain JSON files and are not encrypted.
 - The standard PDF fonts cover Western European characters only; other characters are printed as “?”.
 - PDFs are not tagged for accessibility.

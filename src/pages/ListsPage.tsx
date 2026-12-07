@@ -7,6 +7,7 @@ import { newPriceList, rowCount } from '../domain/defaults';
 import { LIMITS, type PriceList } from '../domain/types';
 import { useI18n } from '../i18n';
 import { href, navigate } from '../router';
+import { useAccess } from '../session';
 import { useStore, useStoreState } from '../storage/context';
 import { loadSampleData } from '../storage/sampleData';
 import { exportPdf } from './EditorPage';
@@ -17,6 +18,8 @@ export function ListsPage() {
   const store = useStore();
   const { data } = useStoreState();
   const notify = useToast();
+  const { mode, canEdit, canAdmin } = useAccess();
+  const shared = mode === 'server';
   const [toDelete, setToDelete] = useState<PriceList | null>(null);
   const [draft, setDraft] = useState<PriceList | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,10 +36,10 @@ export function ListsPage() {
   const samples = async () => {
     setLoading(true);
     try {
-      const count = await loadSampleData(store, language);
+      const count = await loadSampleData(store, language, canAdmin);
       notify(t('lists.samplesLoaded', { count }));
     } catch {
-      notify(t('common.saveFailed'), 'error');
+      notify(t(shared ? 'common.saveFailedShared' : 'common.saveFailed'), 'error');
     } finally {
       setLoading(false);
     }
@@ -56,31 +59,35 @@ export function ListsPage() {
       <div className="page-head">
         <div>
           <h1>{t('lists.title')}</h1>
-          <p className="muted">{t('lists.intro')}</p>
+          <p className="muted">{t(shared ? 'lists.introShared' : 'lists.intro')}</p>
         </div>
-        <div className="button-row">
-          <button type="button" className="button" onClick={() => setDraft(newPriceList(data.settings, t('lists.importedName'), data.settings.language))} disabled={full}>
-            <FileUp size={16} aria-hidden /> {t('lists.importCsv')}
-          </button>
-          <button type="button" className="button button-primary" onClick={create} disabled={full}>
-            <Plus size={16} aria-hidden /> {t('lists.new')}
-          </button>
-        </div>
+        {canEdit && (
+          <div className="button-row">
+            <button type="button" className="button" onClick={() => setDraft(newPriceList(data.settings, t('lists.importedName'), data.settings.language))} disabled={full}>
+              <FileUp size={16} aria-hidden /> {t('lists.importCsv')}
+            </button>
+            <button type="button" className="button button-primary" onClick={create} disabled={full}>
+              <Plus size={16} aria-hidden /> {t('lists.new')}
+            </button>
+          </div>
+        )}
       </div>
 
       {lists.length === 0 ? (
         <div className="empty-state">
           <FileText size={44} aria-hidden />
           <h2>{t('lists.emptyTitle')}</h2>
-          <p>{t('lists.emptyText')}</p>
-          <div className="button-row center">
-            <button type="button" className="button button-primary" onClick={create}>
-              <Plus size={16} aria-hidden /> {t('lists.new')}
-            </button>
-            <button type="button" className="button" onClick={() => void samples()} disabled={loading}>
-              <Sparkles size={16} aria-hidden /> {t('lists.loadSamples')}
-            </button>
-          </div>
+          <p>{t(canEdit ? 'lists.emptyText' : 'lists.emptyTextViewer')}</p>
+          {canEdit && (
+            <div className="button-row center">
+              <button type="button" className="button button-primary" onClick={create}>
+                <Plus size={16} aria-hidden /> {t('lists.new')}
+              </button>
+              <button type="button" className="button" onClick={() => void samples()} disabled={loading}>
+                <Sparkles size={16} aria-hidden /> {t('lists.loadSamples')}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <ul className="list-grid">
@@ -103,22 +110,26 @@ export function ListsPage() {
                     <button type="button" className="icon-button" onClick={() => void pdf(list)} aria-label={t('lists.pdfFor', { name: list.name })} title={t('editor.exportPdf')}>
                       <FileDown size={16} aria-hidden />
                     </button>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      disabled={full}
-                      onClick={() => {
-                        store.duplicateList(list.id, t('lists.copyName', { name: list.name }));
-                        notify(t('lists.duplicated'));
-                      }}
-                      aria-label={t('lists.duplicateFor', { name: list.name })}
-                      title={t('common.duplicate')}
-                    >
-                      <Copy size={16} aria-hidden />
-                    </button>
-                    <button type="button" className="icon-button danger" onClick={() => setToDelete(list)} aria-label={t('lists.deleteFor', { name: list.name })} title={t('common.delete')}>
-                      <Trash2 size={16} aria-hidden />
-                    </button>
+                    {canEdit && (
+                      <>
+                        <button
+                          type="button"
+                          className="icon-button"
+                          disabled={full}
+                          onClick={() => {
+                            store.duplicateList(list.id, t('lists.copyName', { name: list.name }));
+                            notify(t('lists.duplicated'));
+                          }}
+                          aria-label={t('lists.duplicateFor', { name: list.name })}
+                          title={t('common.duplicate')}
+                        >
+                          <Copy size={16} aria-hidden />
+                        </button>
+                        <button type="button" className="icon-button danger" onClick={() => setToDelete(list)} aria-label={t('lists.deleteFor', { name: list.name })} title={t('common.delete')}>
+                          <Trash2 size={16} aria-hidden />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </li>
@@ -130,7 +141,7 @@ export function ListsPage() {
       {toDelete && (
         <Confirm
           title={t('lists.deleteTitle')}
-          message={t('lists.deleteMessage', { name: toDelete.name })}
+          message={t(shared ? 'lists.deleteMessageShared' : 'lists.deleteMessage', { name: toDelete.name })}
           confirmLabel={t('common.delete')}
           danger
           onCancel={() => setToDelete(null)}

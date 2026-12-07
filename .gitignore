@@ -8,3 +8,6 @@ release/
 .DS_Store
 playwright-report/
 test-results/
+*.db
+*.db-shm
+*.db-wal

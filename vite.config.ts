@@ -18,5 +18,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./test/setup.ts'],
     include: ['test/**/*.test.{ts,tsx}'],
+    // Some UI tests type a lot and take seconds on a busy machine.
+    testTimeout: 15_000,
   },
 });

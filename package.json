@@ -1,20 +1,25 @@
 {
   "name": "price-list-builder",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
-  "description": "Create branded product and service price lists in the browser, preview them live and export professional PDF documents. Data stays on your device.",
+  "description": "Create branded product and service price lists in the browser, preview them live and export professional PDF documents. Data stays on your device, or is shared on a server with single sign-on.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "server"
+  ],
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "dev:server": "npm run dev --workspace server",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && npm run build --workspace server",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "npm run start --workspace server",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --workspace server",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run && npm run test --workspace server",
     "licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {

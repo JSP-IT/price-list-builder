@@ -1,18 +1,41 @@
-// The application state and its persistence. Changes update the state at once and are written to IndexedDB shortly
-// after (typing in a field does not write on every key press). flush() writes everything pending, and runs when the
-// page is hidden or closed.
+// The application state and its persistence. Changes update the state at once and are written to IndexedDB (or to
+// the server in server mode) shortly after (typing in a field does not write on every key press). flush() writes
+// everything pending, and runs when the page is hidden or closed.
 
 import { BUILT_IN_TEMPLATES, DEFAULT_TEMPLATE_ID, copyPriceList, initialData, isBuiltInTemplateId } from '../domain/defaults';
 import { nowIso } from '../domain/ids';
-import type { AppData, Company, Language, PriceList, Settings, Template } from '../domain/types';
-import { Database } from './db';
+import type { AppData, Company, Language, PriceList, Settings, SharedSettings, Template } from '../domain/types';
+import { Database, type DataStorage } from './db';
+import { ConflictError, RemoteError } from './remote';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
+
+/**
+ * Why the last save failed: the storage or the server could not be reached (`failed`, tried again automatically in
+ * server mode), the session has ended, the role does not allow the change, or the server refused the data.
+ */
+export type SaveProblem = 'failed' | 'session' | 'forbidden' | 'invalid';
 
 export interface StoreState {
   data: AppData;
   status: SaveStatus;
+  problem: SaveProblem | null;
+  /** How many changes were replaced with someone else's newer version (server mode); the interface tells the user. */
+  conflicts: number;
 }
+
+/** A failed write of server mode is tried again after this many milliseconds, if trying again can help. */
+export const RETRY_DELAY = 5000;
+
+function problemOf(error: unknown): SaveProblem {
+  if (!(error instanceof RemoteError) || error.retryable) return 'failed';
+  if (error.status === 401) return 'session';
+  if (error.status === 403) return 'forbidden';
+  return 'invalid';
+}
+
+const replaceById = <T extends { id: string }>(items: T[], id: string, item: T | null): T[] =>
+  item ? (items.some((x) => x.id === id) ? items.map((x) => (x.id === id ? item : x)) : [...items, item]) : items.filter((x) => x.id !== id);
 
 export class AppStore {
   private state: StoreState;
@@ -22,15 +45,25 @@ export class AppStore {
   private writing: Promise<void> = Promise.resolve();
 
   constructor(
-    private readonly db: Database,
+    private readonly db: DataStorage,
     data: AppData,
     private readonly delay = 300,
   ) {
-    this.state = { data, status: 'saved' };
+    this.state = { data, status: 'saved', problem: null, conflicts: 0 };
+  }
+
+  /** True when other people share the data (server mode). */
+  get shared(): boolean {
+    return this.db.shared;
+  }
+
+  /** The storage, for what only server mode has (such as the server's backup file). */
+  get storage(): DataStorage {
+    return this.db;
   }
 
   /** Opens the database and loads the saved data, or starts with defaults in the given language. */
-  static async open(language: Language, db?: Database, delay?: number): Promise<AppStore> {
+  static async open(language: Language, db?: DataStorage, delay?: number): Promise<AppStore> {
     const database = db ?? (await Database.open());
     const saved = await database.load();
     if (saved) return new AppStore(database, saved, delay);
@@ -59,9 +92,13 @@ export class AppStore {
     return this.templates.find((t) => t.id === id) ?? BUILT_IN_TEMPLATES[0]!;
   }
 
-  private set(data: AppData, status = this.state.status): void {
-    this.state = { data, status };
+  private update(change: Partial<StoreState>): void {
+    this.state = { ...this.state, ...change };
     for (const l of this.listeners) l();
+  }
+
+  private set(data: AppData, status = this.state.status): void {
+    this.update(status === 'error' ? { data, status } : { data, status, problem: null });
   }
 
   private setStatus(status: SaveStatus): void {
@@ -75,20 +112,74 @@ export class AppStore {
     this.timer = setTimeout(() => void this.flush(), this.delay);
   }
 
-  /** Writes all pending changes. Resolves when they are stored. */
+  /**
+   * Writes all pending changes. Resolves when they are stored, or when writing failed (the status then says so).
+   * In server mode, a change that someone else has made meanwhile replaces this one, and a write that failed because
+   * the server could not be reached stays pending and is tried again.
+   */
   flush(): Promise<void> {
     clearTimeout(this.timer);
-    const writes = [...this.pending.values()];
+    const writes = [...this.pending.entries()];
     this.pending.clear();
-    this.writing = this.writing
-      .then(() => Promise.all(writes.map((w) => w())))
-      .then(
-        () => {
-          if (this.pending.size === 0) this.setStatus('saved');
-        },
-        () => this.setStatus('error'),
-      );
+    this.writing = this.writing.then(async () => {
+      const results = await Promise.allSettled(writes.map(([, write]) => write()));
+      let problem: SaveProblem | null = null;
+      results.forEach((result, i) => {
+        if (result.status === 'fulfilled') return;
+        const [key, write] = writes[i]!;
+        if (result.reason instanceof ConflictError) {
+          // A newer change of the same record would overwrite the other person's change: show theirs instead.
+          this.pending.delete(key);
+          this.applyConflict(result.reason);
+          return;
+        }
+        problem = problemOf(result.reason);
+        if (result.reason instanceof RemoteError && result.reason.retryable && !this.pending.has(key)) this.pending.set(key, write);
+      });
+      if (problem) {
+        this.update({ status: 'error', problem });
+        if (this.pending.size > 0) this.timer = setTimeout(() => void this.flush(), RETRY_DELAY);
+      } else if (this.pending.size === 0) this.update({ status: 'saved', problem: null });
+    });
     return this.writing;
+  }
+
+  /** Shows the stored version of a record that someone else has changed or deleted. */
+  private applyConflict({ kind, id, current }: ConflictError): void {
+    const data = this.data;
+    let next = data;
+    if (kind === 'priceLists') next = { ...data, priceLists: replaceById(data.priceLists, id, current as PriceList | null) };
+    else if (kind === 'templates') next = { ...data, templates: replaceById(data.templates, id, current as Template | null) };
+    else if (kind === 'company' && current) next = { ...data, company: current as Company };
+    else if (kind === 'settings' && current) next = { ...data, settings: { ...(current as SharedSettings), language: data.settings.language } };
+    this.update({ data: next, conflicts: this.state.conflicts + 1 });
+  }
+
+  /**
+   * Loads other people's changes (server mode). Nothing is replaced while a change of this browser is waiting to be
+   * saved or could not be saved.
+   */
+  async refresh(): Promise<void> {
+    if (!this.db.shared) return;
+    await this.flush();
+    if (this.pending.size > 0 || this.state.status !== 'saved') return;
+    let data: AppData | null;
+    try {
+      data = await this.db.load();
+    } catch (e) {
+      if (problemOf(e) === 'session') this.update({ status: 'error', problem: 'session' });
+      return;
+    }
+    if (data && this.pending.size === 0 && this.state.status === 'saved') this.set(data);
+  }
+
+  /** Discards changes that could not be saved and loads the stored data again. */
+  async reload(): Promise<void> {
+    clearTimeout(this.timer);
+    this.pending.clear();
+    await this.writing;
+    const data = await this.db.load();
+    if (data) this.update({ data, status: 'saved', problem: null });
   }
 
   // Price lists
@@ -169,12 +260,14 @@ export class AppStore {
   async replaceAll(data: AppData): Promise<void> {
     await this.flush();
     this.setStatus('saving');
+    let stored: AppData | void;
     try {
-      await this.db.replaceAll(data);
+      stored = await this.db.replaceAll(data);
     } catch (e) {
-      this.setStatus('error');
+      this.update({ status: 'error', problem: problemOf(e) });
       throw e;
     }
-    this.set(data, 'saved');
+    // The server checks the data again (for example, unknown templates become the default): show what it stored.
+    this.set(stored ?? data, 'saved');
   }
 }
