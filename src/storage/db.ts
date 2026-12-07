@@ -1,6 +1,23 @@
 // Storage in the browser's IndexedDB. Nothing leaves the device: there is no server, account or external service.
+// (In server mode the same methods are implemented by RemoteDatabase in remote.ts.)
 
 import type { AppData, Company, PriceList, Settings, Template } from '../domain/types';
+
+/** Where the application state is kept: the browser's IndexedDB (local mode) or the server (server mode). */
+export interface DataStorage {
+  /** True when other people share the data (server mode), so the application loads their changes now and then. */
+  readonly shared: boolean;
+  /** Reads everything, or null when nothing has been saved yet. */
+  load(): Promise<AppData | null>;
+  putList(list: PriceList): Promise<void>;
+  deleteList(id: string): Promise<void>;
+  putTemplate(template: Template): Promise<void>;
+  deleteTemplate(id: string): Promise<void>;
+  putSettings(settings: Settings): Promise<void>;
+  putCompany(company: Company): Promise<void>;
+  /** Replaces all data at once: either everything is written or nothing changes. Returns the data as stored, if it differs. */
+  replaceAll(data: AppData): Promise<AppData | void>;
+}
 
 export const DB_NAME = 'price-list-builder';
 const DB_VERSION = 1;
@@ -26,7 +43,9 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export class Database {
+export class Database implements DataStorage {
+  readonly shared = false;
+
   private constructor(private readonly db: IDBDatabase) {}
 
   static async open(name = DB_NAME, factory: IDBFactory = indexedDB): Promise<Database> {

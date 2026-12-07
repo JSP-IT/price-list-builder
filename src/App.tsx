@@ -1,31 +1,103 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Building2, CircleAlert, Cloud, CloudOff, FileText, LoaderCircle, Palette, Settings as SettingsIcon } from 'lucide-react';
-import { ToastProvider } from './components/Toasts';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Building2, CircleAlert, Cloud, CloudOff, Eye, FileText, LoaderCircle, LogOut, Palette, Settings as SettingsIcon } from 'lucide-react';
+import { ToastProvider, useToast } from './components/Toasts';
 import { LANGUAGES, type Language } from './domain/types';
 import { I18nProvider, browserLanguage, translator, useI18n } from './i18n';
 import { CompanyPage } from './pages/CompanyPage';
 import { EditorPage } from './pages/EditorPage';
 import { ListsPage } from './pages/ListsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SignInPage } from './pages/SignInPage';
 import { TemplatesPage } from './pages/TemplatesPage';
 import { href, useRoute, type Route } from './router';
+import {
+  AccessProvider,
+  LOCAL_ACCESS,
+  authStatus,
+  browser,
+  detectServerMode,
+  serverAccess,
+  signInUrl,
+  signOut,
+  useAccess,
+  type Access,
+  type AuthStatus,
+  type ServerConfig,
+} from './session';
 import { StoreProvider, useStore, useStoreState } from './storage/context';
+import { RemoteDatabase, RemoteError } from './storage/remote';
 import { AppStore } from './storage/store';
 
 function SaveStatus() {
   const { t } = useI18n();
+  const { mode } = useAccess();
   const { status } = useStoreState();
   if (status === 'error')
     return (
-      <span className="save-status error" role="alert">
-        <CloudOff size={16} aria-hidden /> {t('status.error')}
+      <span className="save-status error" role={mode === 'local' ? 'alert' : undefined}>
+        {/* In server mode the problem is explained below the header. */}
+        <CloudOff size={16} aria-hidden /> {mode === 'local' ? t('status.error') : <span className="label">{t('status.notSaved')}</span>}
       </span>
     );
   return (
     <span className="save-status" aria-live="polite">
       {status === 'saving' ? <LoaderCircle size={16} className="spin" aria-hidden /> : <Cloud size={16} aria-hidden />}
-      <span className="label">{status === 'saving' ? t('status.saving') : t('status.saved')}</span>
+      <span className="label">{status === 'saving' ? t('status.saving') : mode === 'server' ? t('status.savedShared') : t('status.saved')}</span>
     </span>
+  );
+}
+
+/** Server mode: the signed-in person, a link back to the suite and signing out. */
+function UserTools() {
+  const { t } = useI18n();
+  const { user, suiteUrl } = useAccess();
+  const store = useStore();
+  if (!user) return null;
+  const out = async () => {
+    await store.flush();
+    const logoutUrl = await signOut();
+    // A single sign-on session also ends at the provider, which then returns to the app's start page.
+    browser.assign(logoutUrl ?? '/');
+  };
+  return (
+    <div className="user-tools">
+      {suiteUrl && (
+        <a className="suite-link" href={suiteUrl} aria-label={t('nav.suiteLabel')} title={t('nav.suiteLabel')}>
+          <ArrowLeft size={16} aria-hidden /> <span className="label">{t('nav.suite')}</span>
+        </a>
+      )}
+      <span className="user-name" title={user.email}>
+        {t('auth.user', { name: user.name, role: t(`auth.role.${user.role}`) })}
+      </span>
+      <button type="button" className="icon-button" onClick={() => void out()} aria-label={t('auth.signOut')} title={t('auth.signOut')}>
+        <LogOut size={18} aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+/** Server mode: why the last change was not saved, with what the person can do about it. */
+function SyncProblem() {
+  const { t } = useI18n();
+  const store = useStore();
+  const { status, problem } = useStoreState();
+  const { mode } = useAccess();
+  if (mode !== 'server' || status !== 'error' || !problem) return null;
+  return (
+    <div className="sync-problem notice notice-error" role="alert">
+      <CircleAlert size={18} aria-hidden />
+      <span>{t(`sync.${problem}`)}</span>
+      {problem === 'session' && (
+        <a className="button button-small" href={signInUrl()}>
+          {t('sync.signIn')}
+        </a>
+      )}
+      {(problem === 'forbidden' || problem === 'invalid') && (
+        <button type="button" className="button button-small" onClick={() => void store.reload().catch(() => undefined)}>
+          {t('sync.reload')}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -56,6 +128,7 @@ function Header({ route }: { route: Route }) {
       </nav>
       <div className="header-tools">
         <SaveStatus />
+        <UserTools />
         <label className="visually-hidden" htmlFor="app-language">
           {t('settings.language')}
         </label>
@@ -75,7 +148,25 @@ function Shell() {
   const route = useRoute();
   const { t } = useI18n();
   const store = useStore();
+  const notify = useToast();
+  const access = useAccess();
+  const { conflicts } = useStoreState();
   const language = store.data.settings.language;
+  const seenConflicts = useRef(conflicts);
+
+  // Server mode: a change that someone else made meanwhile was shown instead of this browser's.
+  useEffect(() => {
+    if (conflicts > seenConflicts.current) notify(t('sync.conflict'), 'error');
+    seenConflicts.current = conflicts;
+  }, [conflicts, notify, t]);
+
+  // Server mode: other people's changes are loaded when the window is shown again.
+  useEffect(() => {
+    if (!store.shared) return;
+    const onVisibility = () => document.visibilityState === 'visible' && void store.refresh();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [store]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -104,6 +195,12 @@ function Shell() {
         {t('app.skip')}
       </a>
       <Header route={route} />
+      <SyncProblem />
+      {access.mode === 'server' && !access.canEdit && (
+        <p className="access-note">
+          <Eye size={16} aria-hidden /> {t('access.viewer')}
+        </p>
+      )}
       <main id="main" tabIndex={-1}>
         {route.page === 'lists' && <ListsPage />}
         {route.page === 'editor' && <EditorPage key={route.id} id={route.id} />}
@@ -129,36 +226,90 @@ function Localized({ children }: { children: ReactNode }) {
 }
 
 const openDefault = (language: Language) => AppStore.open(language);
+const connectDefault = (language: Language) => AppStore.open(language, new RemoteDatabase(language));
 
-/** Opens the browser database, then shows the application. */
-export function App({ open = openDefault }: { open?: (language: Language) => Promise<AppStore> }) {
-  const [store, setStore] = useState<AppStore | null>(null);
-  const [failed, setFailed] = useState(false);
+type Phase =
+  | { kind: 'loading' }
+  | { kind: 'failed'; server: boolean }
+  | { kind: 'signIn'; status: AuthStatus }
+  | { kind: 'ready'; store: AppStore; access: Access };
+
+interface AppProps {
+  /** Opens the browser database (local mode). */
+  open?: (language: Language) => Promise<AppStore>;
+  /** Loads the shared data from the server (server mode). */
+  connect?: (language: Language) => Promise<AppStore>;
+  /** Asks the server for its mode; null means local mode. */
+  detect?: () => Promise<ServerConfig | null>;
+}
+
+/**
+ * Finds out the mode, then opens the browser database (local mode) or signs in and loads the shared data from the
+ * server (server mode), and shows the application.
+ */
+export function App({ open = openDefault, connect = connectDefault, detect = detectServerMode }: AppProps) {
+  const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
   const [language] = useState(browserLanguage);
 
   useEffect(() => {
     let cancelled = false;
-    open(language).then(
-      (s) => {
-        if (!cancelled) setStore(s);
-      },
-      () => !cancelled && setFailed(true),
-    );
+    const show = (p: Phase) => !cancelled && setPhase(p);
+    void (async () => {
+      const server = await detect();
+      if (!server) {
+        open(language).then(
+          (store) => show({ kind: 'ready', store, access: LOCAL_ACCESS }),
+          () => show({ kind: 'failed', server: false }),
+        );
+        return;
+      }
+      try {
+        const status = await authStatus();
+        if (!status.user) return show({ kind: 'signIn', status });
+        show({ kind: 'ready', store: await connect(language), access: serverAccess(status) });
+      } catch (e) {
+        // The session may have ended between the two requests.
+        if (e instanceof RemoteError && e.status === 401) {
+          const status = await authStatus().catch(() => null);
+          if (status && !status.user) return show({ kind: 'signIn', status });
+        }
+        show({ kind: 'failed', server: true });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [open, language]);
+  }, [open, connect, detect, language, attempt]);
 
   const t = translator(language);
-  if (failed)
+  if (phase.kind === 'failed')
     return (
       <div className="startup">
         <CircleAlert size={32} aria-hidden />
-        <h1>{t('startup.failedTitle')}</h1>
-        <p>{t('startup.failedText')}</p>
+        <h1>{phase.server ? t('startup.serverFailedTitle') : t('startup.failedTitle')}</h1>
+        <p>{phase.server ? t('startup.serverFailedText') : t('startup.failedText')}</p>
+        {phase.server && (
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setPhase({ kind: 'loading' });
+              setAttempt((n) => n + 1);
+            }}
+          >
+            {t('startup.retry')}
+          </button>
+        )}
       </div>
     );
-  if (!store)
+  if (phase.kind === 'signIn')
+    return (
+      <I18nProvider language={language}>
+        <SignInPage status={phase.status} />
+      </I18nProvider>
+    );
+  if (phase.kind === 'loading')
     return (
       <div className="startup" aria-busy="true">
         <LoaderCircle size={28} className="spin" aria-hidden />
@@ -166,12 +317,14 @@ export function App({ open = openDefault }: { open?: (language: Language) => Pro
       </div>
     );
   return (
-    <StoreProvider store={store}>
-      <Localized>
-        <ToastProvider>
-          <Shell />
-        </ToastProvider>
-      </Localized>
-    </StoreProvider>
+    <AccessProvider value={phase.access}>
+      <StoreProvider store={phase.store}>
+        <Localized>
+          <ToastProvider>
+            <Shell />
+          </ToastProvider>
+        </Localized>
+      </StoreProvider>
+    </AccessProvider>
   );
 }

@@ -8,6 +8,7 @@ import { sampleCompany, samplePriceLists } from '../domain/samples';
 import { FONT_FAMILIES, LIMITS, LOGO_POSITIONS, PAGE_SIZES, TEMPLATE_STYLES, type Template } from '../domain/types';
 import { useI18n, type MessageKey, type Translate } from '../i18n';
 import { href, navigate } from '../router';
+import { useAccess } from '../session';
 import { useStore, useStoreState } from '../storage/context';
 
 /** Built-in templates are named in the language of the application. */
@@ -50,12 +51,16 @@ export function TemplatesPage({ id }: { id?: string }) {
   const store = useStore();
   const { data } = useStoreState();
   const notify = useToast();
+  const { canEdit, canAdmin } = useAccess();
   const [previewListId, setPreviewListId] = useState('');
   const [toDelete, setToDelete] = useState<Template | null>(null);
   const templates = store.templates;
   const selected = templates.find((tpl) => tpl.id === id) ?? templates[0]!;
-  const readOnly = selected.builtIn;
+  const builtIn = selected.builtIn;
+  const readOnly = builtIn || !canEdit;
   const isDefault = data.settings.defaultTemplateId === selected.id;
+  // The default template is a shared setting: in server mode only administrators change it.
+  const canDelete = canEdit && !builtIn && (!isDefault || canAdmin);
 
   const samples = useMemo(() => samplePriceLists(data.settings, language), [data.settings, language]);
   const previewList = data.priceLists.find((l) => l.id === previewListId) ?? data.priceLists[0] ?? samples[0]!;
@@ -100,20 +105,25 @@ export function TemplatesPage({ id }: { id?: string }) {
         <div className="page-head">
           <h2>{templateName(selected, t)}</h2>
           <div className="button-row">
-            <button type="button" className="button" onClick={() => store.updateSettings((s) => ({ ...s, defaultTemplateId: selected.id }))} disabled={isDefault}>
-              <Star size={16} aria-hidden /> {isDefault ? t('template.isDefault') : t('template.makeDefault')}
-            </button>
-            <button type="button" className={`button${readOnly ? ' button-primary' : ''}`} onClick={copy} disabled={data.templates.length >= LIMITS.templates}>
-              <Copy size={16} aria-hidden /> {readOnly ? t('template.customize') : t('common.duplicate')}
-            </button>
-            {!readOnly && (
+            {canAdmin && (
+              <button type="button" className="button" onClick={() => store.updateSettings((s) => ({ ...s, defaultTemplateId: selected.id }))} disabled={isDefault}>
+                <Star size={16} aria-hidden /> {isDefault ? t('template.isDefault') : t('template.makeDefault')}
+              </button>
+            )}
+            {canEdit && (
+              <button type="button" className={`button${builtIn ? ' button-primary' : ''}`} onClick={copy} disabled={data.templates.length >= LIMITS.templates}>
+                <Copy size={16} aria-hidden /> {builtIn ? t('template.customize') : t('common.duplicate')}
+              </button>
+            )}
+            {canDelete && (
               <button type="button" className="button button-danger" onClick={() => setToDelete(selected)}>
                 <Trash2 size={16} aria-hidden /> {t('common.delete')}
               </button>
             )}
           </div>
         </div>
-        {readOnly && <p className="notice">{t('template.readOnly')}</p>}
+        {builtIn && <p className="notice">{t('template.readOnly')}</p>}
+        {canEdit && !builtIn && !canDelete && <p className="notice">{t('access.defaultTemplateAdminOnly')}</p>}
 
         <div className="form-grid">
           {!readOnly && (

@@ -1222,6 +1222,81 @@ details.card[open] > summary {
 
 /* Narrow screens */
 
+/* Server mode: the signed-in person, problems with saving, the note for viewers and the sign-in page. */
+
+.user-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.user-name {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suite-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.suite-link:hover {
+  color: var(--text);
+}
+
+.access-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 1.5rem;
+  background: var(--primary-soft);
+  font-size: 0.9rem;
+}
+
+.sync-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.75rem 1.5rem 0;
+}
+
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 80vh;
+  padding: 2rem 1rem;
+}
+
+.sign-in-card {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.sign-in-card h1 {
+  margin: 0;
+}
+
+.sign-in-card .notice,
+.sign-in-card p {
+  margin: 0;
+}
+
+.sign-in-card .button {
+  justify-self: start;
+}
+
 @media (max-width: 1180px) {
   .templates {
     grid-template-columns: 200px minmax(0, 1fr);
@@ -1320,8 +1395,18 @@ details.card[open] > summary {
   }
 
   .save-status .label,
-  .editor-actions .label {
+  .editor-actions .label,
+  .suite-link .label,
+  .user-name {
     display: none;
+  }
+
+  .access-note {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .sync-problem {
+    margin: 0.75rem 0.75rem 0;
   }
 
   .editor {

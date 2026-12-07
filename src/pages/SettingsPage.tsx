@@ -9,7 +9,9 @@ import { CURRENCIES, LANGUAGES, LIMITS, type AppData, type Language, type VatRat
 import { useI18n, type MessageKey } from '../i18n';
 import { BackupError, backupFileName, createBackup, parseBackup } from '../io/backup';
 import { download, readText } from '../io/files';
+import { useAccess } from '../session';
 import { useStore, useStoreState } from '../storage/context';
+import { RemoteDatabase } from '../storage/remote';
 import { loadSampleData } from '../storage/sampleData';
 import { templateName } from './TemplatesPage';
 
@@ -56,6 +58,10 @@ export function SettingsPage() {
   const store = useStore();
   const { data } = useStoreState();
   const notify = useToast();
+  const { mode, canEdit, canAdmin } = useAccess();
+  // In server mode the data is shared by the organisation; the language stays personal.
+  const shared = mode === 'server';
+  const saveFailed = t(shared ? 'common.saveFailedShared' : 'common.saveFailed');
   const { settings } = data;
   const [pendingRestore, setPendingRestore] = useState<AppData | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -67,8 +73,14 @@ export function SettingsPage() {
 
   const exportBackup = async () => {
     await store.flush();
-    download(JSON.stringify(createBackup(store.data), null, 2), backupFileName(), 'application/json');
-    notify(t('settings.backupDone'));
+    try {
+      // In server mode, the server's copy of everything that is shared.
+      const text = store.storage instanceof RemoteDatabase ? await store.storage.backupText() : JSON.stringify(createBackup(store.data), null, 2);
+      download(text, backupFileName(), 'application/json');
+      notify(t('settings.backupDone'));
+    } catch {
+      notify(saveFailed, 'error');
+    }
   };
 
   const chooseRestore = async (file: File | undefined) => {
@@ -87,6 +99,7 @@ export function SettingsPage() {
   return (
     <div className="page narrow-page">
       <h1>{t('settings.title')}</h1>
+      {!canAdmin && <p className="notice">{t('access.adminOnly')}</p>}
 
       <section className="card">
         <h2>{t('settings.general')}</h2>
@@ -103,7 +116,7 @@ export function SettingsPage() {
           </label>
           <label className="field">
             <span>{t('settings.currency')}</span>
-            <select value={settings.defaultCurrency} onChange={(e) => store.updateSettings((s) => ({ ...s, defaultCurrency: e.target.value as typeof s.defaultCurrency }))}>
+            <select value={settings.defaultCurrency} disabled={!canAdmin} onChange={(e) => store.updateSettings((s) => ({ ...s, defaultCurrency: e.target.value as typeof s.defaultCurrency }))}>
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -113,7 +126,7 @@ export function SettingsPage() {
           </label>
           <label className="field span-2">
             <span>{t('settings.defaultTemplate')}</span>
-            <select value={settings.defaultTemplateId} onChange={(e) => store.updateSettings((s) => ({ ...s, defaultTemplateId: e.target.value }))}>
+            <select value={settings.defaultTemplateId} disabled={!canAdmin} onChange={(e) => store.updateSettings((s) => ({ ...s, defaultTemplateId: e.target.value }))}>
               {store.templates.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
                   {templateName(tpl, t)}
@@ -127,61 +140,65 @@ export function SettingsPage() {
       <section className="card">
         <h2>{t('settings.vatRates')}</h2>
         <p className="muted small">{t('settings.vatHelp')}</p>
-        <table className="vat-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('settings.vatPercent')}</th>
-              <th scope="col">{t('settings.vatLabel')}</th>
-              <th scope="col" className="center">
-                {t('settings.vatDefault')}
-              </th>
-              <th scope="col" className="center">
-                <span className="visually-hidden">{t('common.delete')}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {settings.vatRates.map((rate) => (
-              <VatRateRow
-                key={rate.id}
-                rate={rate}
-                isDefault={settings.defaultVatRateId === rate.id}
-                used={store.isVatRateUsed(rate.id)}
-                onChange={(changed) => {
-                  if (duplicateRate(changed.basisPoints, changed.id)) return;
-                  setRates(settings.vatRates.map((r) => (r.id === changed.id ? changed : r)));
-                }}
-                onDefault={() => store.updateSettings((s) => ({ ...s, defaultVatRateId: rate.id }))}
-                onDelete={() => setRates(settings.vatRates.filter((r) => r.id !== rate.id))}
-              />
-            ))}
-          </tbody>
-        </table>
-        <button
-          type="button"
-          className="button button-small"
-          disabled={settings.vatRates.length >= LIMITS.vatRates}
-          onClick={() => {
-            let bp = 0;
-            while (duplicateRate(bp, '')) bp += 100;
-            setRates([...settings.vatRates, { id: newId(), basisPoints: bp, label: '' }]);
-          }}
-        >
-          <Plus size={16} aria-hidden /> {t('settings.vatAdd')}
-        </button>
+        <fieldset disabled={!canAdmin}>
+          <table className="vat-table">
+            <thead>
+              <tr>
+                <th scope="col">{t('settings.vatPercent')}</th>
+                <th scope="col">{t('settings.vatLabel')}</th>
+                <th scope="col" className="center">
+                  {t('settings.vatDefault')}
+                </th>
+                <th scope="col" className="center">
+                  <span className="visually-hidden">{t('common.delete')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {settings.vatRates.map((rate) => (
+                <VatRateRow
+                  key={rate.id}
+                  rate={rate}
+                  isDefault={settings.defaultVatRateId === rate.id}
+                  used={store.isVatRateUsed(rate.id)}
+                  onChange={(changed) => {
+                    if (duplicateRate(changed.basisPoints, changed.id)) return;
+                    setRates(settings.vatRates.map((r) => (r.id === changed.id ? changed : r)));
+                  }}
+                  onDefault={() => store.updateSettings((s) => ({ ...s, defaultVatRateId: rate.id }))}
+                  onDelete={() => setRates(settings.vatRates.filter((r) => r.id !== rate.id))}
+                />
+              ))}
+            </tbody>
+          </table>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={settings.vatRates.length >= LIMITS.vatRates}
+            onClick={() => {
+              let bp = 0;
+              while (duplicateRate(bp, '')) bp += 100;
+              setRates([...settings.vatRates, { id: newId(), basisPoints: bp, label: '' }]);
+            }}
+          >
+            <Plus size={16} aria-hidden /> {t('settings.vatAdd')}
+          </button>
+        </fieldset>
       </section>
 
       <section className="card">
         <h2>{t('settings.backup')}</h2>
-        <p className="muted small">{t('settings.storageInfo')}</p>
+        <p className="muted small">{t(shared ? 'settings.storageInfoShared' : 'settings.storageInfo')}</p>
         <div className="button-row">
           <button type="button" className="button button-primary" onClick={() => void exportBackup()}>
             <DatabaseBackup size={16} aria-hidden /> {t('settings.backupExport')}
           </button>
-          <label className="button">
-            <Upload size={16} aria-hidden /> {t('settings.restore')}
-            <input ref={fileInput} type="file" accept=".json,application/json" className="visually-hidden" onChange={(e) => void chooseRestore(e.target.files?.[0])} data-testid="backup-file" />
-          </label>
+          {canAdmin && (
+            <label className="button">
+              <Upload size={16} aria-hidden /> {t(shared ? 'settings.restoreShared' : 'settings.restore')}
+              <input ref={fileInput} type="file" accept=".json,application/json" className="visually-hidden" onChange={(e) => void chooseRestore(e.target.files?.[0])} data-testid="backup-file" />
+            </label>
+          )}
         </div>
         {restoreError && (
           <p className="notice notice-error" role="alert">
@@ -190,36 +207,40 @@ export function SettingsPage() {
         )}
       </section>
 
-      <section className="card">
-        <h2>{t('settings.samples')}</h2>
-        <p className="muted small">{t('settings.samplesHelp')}</p>
-        <button
-          type="button"
-          className="button"
-          disabled={data.priceLists.length + 3 > LIMITS.priceLists}
-          onClick={() =>
-            void loadSampleData(store, language).then(
-              (count) => notify(t('lists.samplesLoaded', { count })),
-              () => notify(t('common.saveFailed'), 'error'),
-            )
-          }
-        >
-          <Sparkles size={16} aria-hidden /> {t('lists.loadSamples')}
-        </button>
-      </section>
+      {canEdit && (
+        <section className="card">
+          <h2>{t('settings.samples')}</h2>
+          <p className="muted small">{t('settings.samplesHelp')}</p>
+          <button
+            type="button"
+            className="button"
+            disabled={data.priceLists.length + 3 > LIMITS.priceLists}
+            onClick={() =>
+              void loadSampleData(store, language, canAdmin).then(
+                (count) => notify(t('lists.samplesLoaded', { count })),
+                () => notify(saveFailed, 'error'),
+              )
+            }
+          >
+            <Sparkles size={16} aria-hidden /> {t('lists.loadSamples')}
+          </button>
+        </section>
+      )}
 
-      <section className="card danger-zone">
-        <h2>{t('settings.clear')}</h2>
-        <p className="muted small">{t('settings.clearHelp')}</p>
-        <button type="button" className="button button-danger" onClick={() => setConfirmClear(true)}>
-          <Trash2 size={16} aria-hidden /> {t('settings.clearButton')}
-        </button>
-      </section>
+      {canAdmin && (
+        <section className="card danger-zone">
+          <h2>{t('settings.clear')}</h2>
+          <p className="muted small">{t(shared ? 'settings.clearHelpShared' : 'settings.clearHelp')}</p>
+          <button type="button" className="button button-danger" onClick={() => setConfirmClear(true)}>
+            <Trash2 size={16} aria-hidden /> {t('settings.clearButton')}
+          </button>
+        </section>
+      )}
 
       {pendingRestore && (
         <Confirm
           title={t('settings.restoreTitle')}
-          message={t('settings.restoreMessage', { lists: pendingRestore.priceLists.length, templates: pendingRestore.templates.length })}
+          message={t(shared ? 'settings.restoreMessageShared' : 'settings.restoreMessage', { lists: pendingRestore.priceLists.length, templates: pendingRestore.templates.length })}
           confirmLabel={t('settings.restoreConfirm')}
           danger
           onCancel={() => setPendingRestore(null)}
@@ -228,7 +249,7 @@ export function SettingsPage() {
             setPendingRestore(null);
             store.replaceAll(restored).then(
               () => notify(t('settings.restoreDone')),
-              () => notify(t('common.saveFailed'), 'error'),
+              () => notify(saveFailed, 'error'),
             );
           }}
         />
@@ -236,7 +257,7 @@ export function SettingsPage() {
       {confirmClear && (
         <Confirm
           title={t('settings.clearTitle')}
-          message={t('settings.clearMessage')}
+          message={t(shared ? 'settings.clearMessageShared' : 'settings.clearMessage')}
           confirmLabel={t('settings.clearButton')}
           danger
           onCancel={() => setConfirmClear(false)}
@@ -244,7 +265,7 @@ export function SettingsPage() {
             setConfirmClear(false);
             store.replaceAll(initialData(settings.language)).then(
               () => notify(t('settings.cleared')),
-              () => notify(t('common.saveFailed'), 'error'),
+              () => notify(saveFailed, 'error'),
             );
           }}
         />
