@@ -10,8 +10,14 @@ and logo**, pick or design a **template**, and watch the **live preview** while 
 **export a PDF** to send or print. Rows can be **imported from CSV**, lists exported to CSV, and everything backed
 up as **JSON**. The interface is in **Finnish and English**, and each price list can be printed in either language.
 
-There is **no server, no account and no external service**: the application is a static web page, and your data is
-stored only in your own browser (IndexedDB).
+The application runs in one of two modes:
+
+- **Local mode** (the default): there is **no server, no account and no external service**. The application is a
+  static web page, and your data is stored only in your own browser (IndexedDB) on your device.
+- **Server mode** (optional, switched on by configuration): people sign in with single sign-on (OpenID Connect, for
+  example Keycloak in [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite)), and the price lists,
+  templates, company details and settings are stored on your server and shared by everyone in the organisation, with
+  viewer, editor and administrator roles. See [Server mode](#server-mode).
 
 ![The price list editor with the live preview](docs/screenshots/editor.png)
 
@@ -25,6 +31,7 @@ stored only in your own browser (IndexedDB).
 - [CSV import and export](#csv-import-and-export)
 - [Backups and where data is stored](#backups-and-where-data-is-stored)
 - [Sample price lists](#sample-price-lists)
+- [Server mode](#server-mode)
 - [Deployment](#deployment)
 - [Development](#development)
 - [Security](#security)
@@ -53,6 +60,8 @@ stored only in your own browser (IndexedDB).
 - **CSV export** for spreadsheets and **JSON backups** of all data.
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
+- **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
+  two people change the same price list, and numbers and the day's activity for the JSP Business Suite dashboard.
 
 ## Screenshots
 
@@ -79,14 +88,15 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.1
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.2
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
 
-Open http://localhost:8080 (set `PORT=9000` to use another port).
+Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
+mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.1.2.zip` from the
+**From a release:** download `price-list-builder-v0.2.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -170,15 +180,19 @@ spreadsheet would run as a formula get a leading apostrophe. An exported file im
 
 ## Backups and where data is stored
 
-All data is stored in **IndexedDB in your browser, on this device only**. Nothing is sent anywhere. Clearing the
-browser's site data for the page deletes it, and another browser or device does not see it.
+**In local mode** all data is stored in **IndexedDB in your browser, on this device only**. Nothing is sent
+anywhere. Clearing the browser's site data for the page deletes it, and another browser or device does not see it.
 
 - **Settings → Export backup (JSON)** saves all price lists, your templates, company details, logo and settings in
   one file. Export one regularly and keep it somewhere safe.
 - **Settings → Restore from backup** replaces all data in this browser with a backup. The file is validated
   completely first (types, lengths, colours, dates, VAT references and the logo image); a damaged file is refused
   and nothing changes.
-- A backup is also the way to move your data to another browser or computer.
+- A backup is also the way to move your data to another browser or computer, or into server mode.
+
+**In server mode** the data is stored on the server and shared by the organisation (see
+[Server mode](#server-mode)). Everyone who may sign in can export the same JSON backup of the shared data;
+administrators can import one, which replaces the shared data for everyone.
 
 ## Sample price lists
 
@@ -193,14 +207,172 @@ The [samples](samples) folder contains files made with the sample data (**Load s
 
 The sample company, names and contact details are invented.
 
+## Server mode
+
+In server mode the same application works like the other server apps of
+[JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
+sign-on, and the price lists, templates, company details, logo and business settings are stored on the server in
+SQLite and shared by everyone who may use the app. The container image does both: without `OIDC_ISSUER` it runs in
+local mode exactly as before, with `OIDC_ISSUER` it runs in server mode.
+
+The web page asks the server `GET /api/config` when it starts. A server in server mode answers
+`{"mode":"server"}`; anything else (a 404, a network error or a page that is not JSON, as on a static web host)
+means local mode. The release archives therefore keep working on any static host.
+
+### Running it
+
+In JSP Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
+To run it yourself, register the app at your OpenID Connect provider (Keycloak, Microsoft Entra ID or any standard
+provider) as a confidential client with:
+
+- redirect URI `PUBLIC_URL/auth/oidc/callback` and post-logout redirect URI `PUBLIC_URL/`;
+- PKCE (`S256`) and the scopes `openid profile email`;
+- the person's roles for the client in the claim `resource_access.<client id>.roles` (Keycloak's client roles):
+  `viewer`, `editor` or `admin`.
+
+Then run the image with the settings and a volume for the database, behind a reverse proxy that serves HTTPS:
+
+```yaml
+services:
+  price-list-builder:
+    image: ghcr.io/jsp-it/price-list-builder:0.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      PUBLIC_URL: https://prices.example.com
+      OIDC_ISSUER: https://auth.example.com/realms/example
+      OIDC_CLIENT_ID: price-list-builder
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      OIDC_PROVIDER_NAME: Example SSO
+      SUITE_URL: https://suite.example.com
+      TZ: Europe/Helsinki
+    secrets:
+      - oidc_client_secret
+    volumes:
+      - price-list-builder-data:/data
+
+secrets:
+  oidc_client_secret:
+    file: ./oidc_client_secret.txt
+
+volumes:
+  price-list-builder-data:
+```
+
+The server refuses to start, with a message that names every problem, when server mode is switched on without a
+working configuration (for example without `PUBLIC_URL` or the client secret).
+
+### Settings
+
+All settings are environment variables. None is needed in local mode.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OIDC_ISSUER` | – | The single sign-on provider, for example `https://auth.example.com/realms/example`. Switches server mode on. |
+| `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary and feed are built from it. |
+| `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
+| `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
+| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP Business Suite`. |
+| `SUITE_URL` | – | Address of the JSP Business Suite dashboard, linked from the app's header. |
+| `DATABASE_PATH` | `/data/price-list-builder.db` | The SQLite database, created on first start. Not used in local mode. |
+| `COOKIE_SECURE` | `true` in the image | Mark the session cookie `Secure`. Set to `false` only when people use the app over plain HTTP on another address than `localhost`. |
+| `SESSION_IDLE_MINUTES` | `480` | Sign out after this much inactivity. |
+| `SESSION_MAX_HOURS` | `168` | Maximum session length. |
+| `TZ` | `UTC` in the image | Time zone of the server; decides what "today" is for the suite feed when the dashboard does not say. |
+| `HOST` | `0.0.0.0` in the image | Address to listen on. |
+| `PORT` | `8080` | Port. |
+| `LOG_LEVEL` | `info` in the image | `fatal`, `error`, `warn`, `info`, `debug`. |
+
+### Signing in and roles
+
+There is no sign-in form and no password: in server mode people come only through single sign-on. The app goes
+straight to the provider and back to the page the person wanted, so a person already signed in there gets in
+without a click. After signing out (which also ends the session at the provider) the app shows "You have signed
+out." with a sign-in button instead, and so it does for a minute after it last went to the provider, so that a
+browser that does not keep the app's cookies cannot loop.
+
+At each sign-in the app finds the person by the provider's subject, or links the person with the same email address
+if the provider has verified it, or adds the person. The name, email address and role come from the provider at
+every sign-in. With several roles the most privileged one counts.
+
+| Role | May |
+|---|---|
+| `viewer` | See all price lists, templates and company details, preview and export PDFs and CSV files, and export a backup. The app is read only, with the note "You can view; ask your administrator for edit rights." |
+| `editor` | Also create, change, copy and delete price lists and own templates, import CSV files and load the sample price lists. |
+| `admin` | Also change the company details and logo, the shared settings (VAT rates, default VAT rate, currency and template for new price lists), import a backup that replaces the shared data, and delete all data. |
+
+A person without any of the three roles gets a "no access" page. The server checks the role on every request; the
+web page only hides or disables what the role may not do. The interface language is a personal choice kept in each
+person's browser.
+
+When two people change the same price list at the same time, the second save is refused, and that person's page
+shows the latest version with the note "Someone else changed this; showing the latest version." The page also
+reloads the shared data when it becomes visible again. When saving fails (the server cannot be reached, or the
+session has ended), the change stays visible with an explanation, and the app tries again or offers to sign in again.
+
+### Backups and import in server mode
+
+- **Settings → Export backup (JSON)**, for everyone, downloads the shared data in the same format as a local-mode
+  backup (`GET /api/backup`).
+- **Settings → Import a backup (replaces the shared data)**, for administrators, validates the file completely and
+  then replaces all shared data in one transaction (`POST /api/backup`). A backup exported in local mode moves your
+  price lists to the server this way.
+- The whole state is the SQLite database in the `/data` volume. For a copy of the file while the app runs, use
+  SQLite's online backup, for example
+  `docker compose exec price-list-builder node -e "new (require('node:sqlite').DatabaseSync)('/data/price-list-builder.db').exec(\"VACUUM INTO '/data/backup.db'\")"`.
+  To restore, stop the app and replace the database file (remove the `-wal` and `-shm` files next to it).
+
+### JSP Business Suite dashboard
+
+- `GET /api/suite/summary` gives the dashboard the number of price lists, the number changed in the last 30 days
+  and the number without any rows, in neutral tones, each linking to the price lists.
+- `GET /api/suite/feed?date=YYYY-MM-DD&tz=<IANA zone>` gives the dashboard's "Today" feed the price lists created
+  or changed during the day (up to now), with who did it, each linking to the price list. Without `date` and `tz`
+  the day is today in the server's time zone. Price lists have no dates of their own, so there is no agenda.
+
+Both accept only the provider's signed access tokens whose audience includes the app's client, and need a role in
+the app. See the suite's
+[integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
+
+### API
+
+The web page uses a small JSON API; every request needs the session cookie, and every change also the header
+`X-Requested-With: price-list-builder`.
+
+| Request | Role | Purpose |
+|---|---|---|
+| `GET /api/config` | – | `{"mode":"local"}` or `{"mode":"server", ...}` |
+| `GET /api/auth/status` | – | The signed-in person and their role, or `null` |
+| `POST /api/auth/logout` | – | Ends the session; answers the provider's sign-out address |
+| `GET /api/data` | viewer | All shared data and the version of each record |
+| `PUT /api/priceLists/<id>`, `PUT /api/templates/<id>` | editor | Creates or changes a record: `{"data": ..., "version": n}` with the version the change is based on (0 for a new record). A stale version answers 409 with the current record. |
+| `DELETE /api/priceLists/<id>`, `DELETE /api/templates/<id>` | editor | Deletes a record |
+| `PUT /api/company/default`, `PUT /api/settings/default` | admin | Changes the company details or the shared settings |
+| `GET /api/backup` | viewer | The shared data as a backup file |
+| `POST /api/backup` | admin | Replaces all shared data with a backup |
+| `GET /healthz` | – | Health check |
+
+Every record is validated with the same code as backups and CSV imports in the web page.
+
 ## Deployment
 
-The application is a static site: `npm run build` (or a release archive) produces `index.html`, an `assets`
-folder and `favicon.svg`. It uses relative paths and hash-based addresses (`#/lists/…`), so it works from any
-folder or subpath and needs no rewrite rules. Serve it over **HTTPS**; browsers keep IndexedDB data per origin
+In local mode the application is a static site: `npm run build` (or a release archive) produces `index.html`, an
+`assets` folder and `favicon.svg`. It uses relative paths and hash-based addresses (`#/lists/…`), so it works from
+any folder or subpath and needs no rewrite rules. Serve it over **HTTPS**; browsers keep IndexedDB data per origin
 (scheme, host and port), so keep the same address once people use it.
 
-**Docker** (unprivileged nginx with security headers, see [nginx.conf](nginx.conf)):
+**Docker:** the image (`ghcr.io/jsp-it/price-list-builder`, for `linux/amd64` and `linux/arm64`) runs a small
+Node.js server as an unprivileged user that serves the site with the same security headers as
+[nginx.conf](nginx.conf), works with a read-only root filesystem and has a health check (`/healthz`). Without
+settings it runs in local mode and stores nothing; for server mode see [Server mode](#server-mode).
 
 ```bash
 docker compose up -d --build            # http://localhost:8080
@@ -242,9 +414,18 @@ npm ci
 npm run dev          # development server with hot reload
 npm run lint         # ESLint
 npm run typecheck    # TypeScript
-npm test             # Vitest: money, VAT, CSV, storage, backups, logo validation, layout, PDF and UI tests
-npm run build        # static site in dist/
+npm test             # Vitest: money, VAT, CSV, storage, backups, logo validation, layout, PDF, UI and server tests
+npm run build        # static site in dist/ and the server in server/dist/
 npm run licenses     # licence check of production dependencies
+```
+
+To try server mode locally, build the site and start the server from source with your provider's settings; it
+serves `dist/` and the API on one port:
+
+```bash
+npm run build
+PUBLIC_URL=http://localhost:8080 OIDC_ISSUER=... OIDC_CLIENT_SECRET=... DATABASE_PATH=./data/price-list-builder.db \
+  npm run dev:server
 ```
 
 Project layout:
@@ -253,13 +434,27 @@ Project layout:
 |---|---|
 | `src/domain` | Data model, money and VAT arithmetic, defaults and sample data |
 | `src/io` | CSV import and export, JSON backups, logo validation, file helpers |
-| `src/storage` | IndexedDB database and the application state |
+| `src/storage` | IndexedDB database, the server-mode storage and the application state |
+| `src/session.tsx`, `src/pages/SignInPage.tsx` | Mode detection, signed-in person and roles in the web page |
 | `src/document` | Document layout, fonts and PDF rendering |
 | `src/components`, `src/pages` | React user interface |
 | `src/i18n` | Finnish and English texts |
+| `server/src` | The server: settings, single sign-on, sessions, SQLite database, API and suite endpoints |
+| `server/test` | Server tests with a stand-in OpenID Connect provider |
 | `scripts/screenshots.mjs` | Recreates the README screenshots and the sample files |
 
 ## Security
+
+- **Local mode:** nothing leaves the device; the page makes no network requests apart from loading its own files
+  and asking `/api/config` once at start.
+- **Server mode:** single sign-on uses the authorization code flow with PKCE, `state` and `nonce`, and ID tokens are
+  checked for their signature, issuer, audience, expiry and nonce. Sessions use a random 256-bit token in an
+  `HttpOnly`, `SameSite=Strict` cookie (`Secure` by default in the image); only its SHA-256 hash is stored, and
+  sessions expire after inactivity and after a maximum age. Every change needs the `X-Requested-With` header on top
+  of the cookie, every role is checked on the server, and every record is validated with the backup validation. The
+  database file is created with `0600` permissions. API responses are `no-store`.
+- Both modes send a strict Content-Security-Policy without inline scripts or styles, `X-Frame-Options: DENY`,
+  `nosniff` and `Referrer-Policy: no-referrer`.
 
 See [SECURITY.md](SECURITY.md) for how to report vulnerabilities and how the application handles your data.
 

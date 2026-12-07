@@ -17,8 +17,12 @@ Requirements: Node.js 24 or later and npm.
 
 ```bash
 npm ci
-npm run dev    # http://localhost:5173
+npm run dev    # http://localhost:5173 (local mode)
 ```
+
+The optional server is the npm workspace in `server/` (Fastify, `node:sqlite`, openid-client). It shares the data
+model and the backup validation in `src/domain` and `src/io` with the web page; see "Development" in the README for
+running it in server mode.
 
 ## Before you open a pull request
 
@@ -29,21 +33,23 @@ npm test
 npm run build
 ```
 
-CI runs the same steps, plus a dependency licence check, `npm audit`, a check that the build has no inline scripts
-or styles, and a Docker smoke test.
+`npm test` runs the web page's tests and the server's (`server/test`). CI runs the same steps, plus a dependency licence check, `npm audit`, a check that the build has no inline scripts
+or styles, and Docker smoke tests in local and server mode.
 
 ## Guidelines
 
 - **Small, focused pull requests** with a clear description of the change and why it is needed.
 - **Tests:** add or update tests with every behaviour change. Money, VAT, CSV, backup and layout changes need unit
-  tests in `test/`; user interface changes need a test in `test/app.test.tsx` when they change a workflow.
+  tests in `test/`; user interface changes need a test in `test/app.test.tsx` (or `test/server-mode.test.tsx` for
+  roles and server mode) when they change a workflow. Server changes need tests in `server/test`.
 - **Money:** amounts are integers in cents. Never use floating-point arithmetic for prices; use the functions in
   `src/domain/money.ts`.
 - **Data model:** a change to stored data needs a backup format version, a migration in `src/storage/db.ts` and
-  validation in `src/io/backup.ts`.
+  validation in `src/io/backup.ts` (which the server uses too), and, if the server's tables change, a migration in
+  `server/src/db/migrations.ts`.
 - **Security:** never insert raw HTML (ESLint refuses `dangerouslySetInnerHTML` and `innerHTML`), never add inline
-  scripts or styles (the Content-Security-Policy refuses them), and do not add network requests: the application
-  must work without any server or external service.
+  scripts or styles (the Content-Security-Policy refuses them), and do not add network requests to anything but the
+  app's own server: in local mode the application must work without any server or external service.
 - **Translations:** every text is in `src/i18n/en.ts` and `src/i18n/fi.ts`; TypeScript checks that both have the
   same keys. Texts printed in documents are in `src/document/labels.ts`.
 - **Accessibility:** controls need visible labels or `aria-label`s, keyboard access and visible focus.

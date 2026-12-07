@@ -6,6 +6,34 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- Optional server mode, switched on with `OIDC_ISSUER`: people sign in with single sign-on (OpenID Connect, for
+  example the Keycloak of JSP Business Suite), and the price lists, templates, company details, logo and business
+  settings are stored on the server in SQLite and shared by the organisation. There is no password sign-in.
+- Roles from the provider: viewers see a read-only app, editors change price lists and templates, administrators
+  also change the company details and shared settings and may import a backup that replaces the shared data. A
+  person without a role gets no access.
+- Two people changing the same record: the later save is refused and the latest version is shown. The shared data is
+  reloaded when the page becomes visible again; a failed save stays visible with an explanation and is retried.
+- Signed-in person, sign-out (also at the provider) and a link back to the suite in the header; a "You have signed
+  out." page with a sign-in button.
+- Suite endpoints `GET /api/suite/summary` (number of price lists, changed in the last 30 days, without rows) and
+  `GET /api/suite/feed` (price lists created or changed during the day, with who did it).
+- Settings `PUBLIC_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (or `_FILE`), `OIDC_PROVIDER_NAME`,
+  `SUITE_URL`, `DATABASE_PATH`, `COOKIE_SECURE`, `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS`, `TZ`, `HOST`, `PORT`
+  and `LOG_LEVEL`; the server refuses to start with a clear message when they are incomplete.
+
+### Changed
+
+- The container image runs a small Node.js 24 server (`node:24-alpine`, unprivileged, read-only root filesystem
+  friendly, health check at `/healthz`) instead of nginx. It sends the same security headers. Without settings it
+  runs in local mode exactly as before and stores nothing.
+- The web page asks `/api/config` once at start to learn the mode; on a static host it stays in local mode.
+- In server mode the interface language is a personal choice kept in the browser.
+
 ## [0.1.2] - 2026-12-07
 
 ### Changed
@@ -38,7 +66,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/JSP-IT/price-list-builder/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JSP-IT/price-list-builder/releases/tag/v0.1.0

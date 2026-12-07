@@ -1,8 +1,8 @@
 {
   "name": "price-list-builder",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
-  "description": "Create branded product and service price lists in the browser, preview them live and export professional PDF documents. Data stays on your device.",
+  "description": "Create branded product and service price lists in the browser, preview them live and export professional PDF documents. Data stays on your device, or is shared on a server with single sign-on.",
   "license": "MIT",
   "type": "module",
   "engines": {
