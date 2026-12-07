@@ -1,8 +1,11 @@
 // JSON backups of all data. Importing validates every field, drops unknown ones and refuses the whole file when
 // anything is wrong, so a damaged or hand-edited backup never leaves half-imported data behind.
+//
+// The same validation checks every write in server mode: the server imports this module (and the domain modules it
+// uses), so relative imports here name their .ts files and the code uses only syntax that Node can run directly.
 
-import { isBuiltInTemplateId, DEFAULT_TEMPLATE_ID } from '../domain/defaults';
-import { ID_PATTERN } from '../domain/ids';
+import { isBuiltInTemplateId, DEFAULT_TEMPLATE_ID } from '../domain/defaults.ts';
+import { ID_PATTERN } from '../domain/ids.ts';
 import {
   CURRENCIES,
   FONT_FAMILIES,
@@ -20,10 +23,11 @@ import {
   type PriceList,
   type Row,
   type Settings,
+  type SharedSettings,
   type Template,
   type VatRate,
-} from '../domain/types';
-import { base64ToBytes, validateLogo } from './image';
+} from '../domain/types.ts';
+import { base64ToBytes, validateLogo } from './image.ts';
 
 export const BACKUP_FORMAT = 'price-list-builder-backup';
 export const BACKUP_VERSION = 1;
@@ -44,21 +48,26 @@ export function backupFileName(date = new Date()): string {
 
 /** A problem in a backup file, with the path of the field, for example "priceLists[2].categories[0].rows[5].price". */
 export class BackupError extends Error {
-  constructor(
-    readonly code: 'notJson' | 'notBackup' | 'newerVersion' | 'tooLarge' | 'invalid',
-    readonly path = '',
-  ) {
+  readonly code: 'notJson' | 'notBackup' | 'newerVersion' | 'tooLarge' | 'invalid';
+  readonly path: string;
+
+  constructor(code: BackupError['code'], path = '') {
     super(path ? `${code} at ${path}` : code);
+    this.code = code;
+    this.path = path;
   }
 }
 
 type Obj = Record<string, unknown>;
 
 class Reader {
-  constructor(
-    private readonly value: Obj,
-    readonly path: string,
-  ) {}
+  private readonly value: Obj;
+  readonly path: string;
+
+  constructor(value: Obj, path: string) {
+    this.value = value;
+    this.path = path;
+  }
 
   static of(value: unknown, path: string): Reader {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new BackupError('invalid', path);
@@ -135,19 +144,24 @@ function readVatRate(value: unknown, path: string): VatRate {
   return { id: r.id('id'), basisPoints: r.int('basisPoints', 0, 10_000), label: r.string('label', LIMITS.name) };
 }
 
-function readSettings(value: unknown): Settings {
-  const r = Reader.of(value, 'settings');
+/** The settings that an organisation shares in server mode: everything but the personal language. */
+function readSharedSettings(r: Reader): SharedSettings {
   const vatRates = r.array('vatRates', LIMITS.vatRates, readVatRate);
-  if (vatRates.length === 0) throw new BackupError('invalid', 'settings.vatRates');
-  const settings: Settings = {
-    language: r.oneOf('language', LANGUAGES),
+  if (vatRates.length === 0) throw new BackupError('invalid', `${r.path}.vatRates`);
+  const settings: SharedSettings = {
     vatRates,
     defaultVatRateId: r.id('defaultVatRateId'),
     defaultCurrency: r.oneOf('defaultCurrency', CURRENCIES),
     defaultTemplateId: r.id('defaultTemplateId'),
   };
-  if (!vatRates.some((v) => v.id === settings.defaultVatRateId)) throw new BackupError('invalid', 'settings.defaultVatRateId');
+  if (!vatRates.some((v) => v.id === settings.defaultVatRateId)) throw new BackupError('invalid', `${r.path}.defaultVatRateId`);
   return settings;
+}
+
+function readSettings(value: unknown): Settings {
+  const r = Reader.of(value, 'settings');
+  const language = r.oneOf('language', LANGUAGES);
+  return { language, ...readSharedSettings(r) };
 }
 
 function readLogo(value: unknown, path: string): Logo | null {
@@ -161,8 +175,8 @@ function readLogo(value: unknown, path: string): Logo | null {
   };
 }
 
-function readCompany(value: unknown): Company {
-  const r = Reader.of(value, 'company');
+function readCompany(value: unknown, path = 'company'): Company {
+  const r = Reader.of(value, path);
   return {
     name: r.string('name', LIMITS.companyField),
     businessId: r.string('businessId', LIMITS.companyField),
@@ -170,8 +184,20 @@ function readCompany(value: unknown): Company {
     phone: r.string('phone', LIMITS.companyField),
     email: r.string('email', LIMITS.companyField),
     website: r.string('website', LIMITS.companyField),
-    logo: readLogo(r.raw('logo'), 'company.logo'),
+    logo: readLogo(r.raw('logo'), `${path}.logo`),
   };
+}
+
+/** Decodes the logo of validated company details; the stored logo is the checked one. */
+async function checkLogo(company: Company, path: string): Promise<Company> {
+  if (!company.logo) return company;
+  try {
+    const checked = await validateLogo(base64ToBytes(company.logo.data));
+    if (checked.type !== company.logo.type) throw new Error('type');
+    return { ...company, logo: checked };
+  } catch {
+    throw new BackupError('invalid', `${path}.logo`);
+  }
 }
 
 function readTemplate(value: unknown, path: string): Template {
@@ -247,6 +273,55 @@ function unique(ids: string[], path: string): void {
   if (new Set(ids).size !== ids.length) throw new BackupError('invalid', path);
 }
 
+/**
+ * Checks what a price list refers to: every row's VAT rate must exist (otherwise the list is refused), and a template
+ * that does not exist is replaced with the default template.
+ */
+function checkReferences(list: PriceList, settings: SharedSettings, knownTemplate: (id: string) => boolean, path: string): void {
+  if (!knownTemplate(list.templateId)) list.templateId = settings.defaultTemplateId;
+  const vatIds = new Set(settings.vatRates.map((v) => v.id));
+  list.categories.forEach((c, j) =>
+    c.rows.forEach((row, k) => {
+      if (!vatIds.has(row.vatRateId)) throw new BackupError('invalid', `${path}.categories[${j}].rows[${k}].vatRateId`);
+    }),
+  );
+}
+
+const templateCheck = (templateIds: Iterable<string>) => {
+  const ids = new Set(templateIds);
+  return (id: string) => ids.has(id) || isBuiltInTemplateId(id);
+};
+
+// Validation of single records, for the writes of server mode. Each checks exactly what the backup import checks for
+// the same record and throws BackupError; unknown fields are dropped.
+
+/** The shared settings. A default template that does not exist becomes the built-in default. */
+export function validateSharedSettings(value: unknown, templateIds: Iterable<string>, path = 'settings'): SharedSettings {
+  const settings = readSharedSettings(Reader.of(value, path));
+  unique(settings.vatRates.map((v) => v.id), `${path}.vatRates`);
+  if (!templateCheck(templateIds)(settings.defaultTemplateId)) settings.defaultTemplateId = DEFAULT_TEMPLATE_ID;
+  return settings;
+}
+
+/** Company details, with the logo decoded and checked like an uploaded file. */
+export function validateCompany(value: unknown, path = 'company'): Promise<Company> {
+  return checkLogo(readCompany(value, path), path);
+}
+
+/** An own template. Built-in templates cannot be stored. */
+export function validateTemplate(value: unknown, path = 'template'): Template {
+  const template = readTemplate(value, path);
+  if (isBuiltInTemplateId(template.id)) throw new BackupError('invalid', `${path}.id`);
+  return template;
+}
+
+/** A price list, checked against the shared settings (VAT rates) and the own templates that exist. */
+export function validatePriceList(value: unknown, settings: SharedSettings, templateIds: Iterable<string>, path = 'priceList'): PriceList {
+  const list = readPriceList(value, path);
+  checkReferences(list, settings, templateCheck(templateIds), path);
+  return list;
+}
+
 /** Validates the text of a backup file and returns its data. Throws BackupError. */
 export async function parseBackup(text: string): Promise<AppData> {
   if (text.length > LIMITS.backupBytes) throw new BackupError('tooLarge');
@@ -271,27 +346,9 @@ export async function parseBackup(text: string): Promise<AppData> {
   unique(templates.map((t) => t.id), 'templates');
   unique(priceLists.map((l) => l.id), 'priceLists');
 
-  const templateIds = new Set(templates.map((t) => t.id));
-  const knownTemplate = (id: string) => templateIds.has(id) || isBuiltInTemplateId(id);
+  const knownTemplate = templateCheck(templates.map((t) => t.id));
   if (!knownTemplate(settings.defaultTemplateId)) settings.defaultTemplateId = DEFAULT_TEMPLATE_ID;
-  const vatIds = new Set(settings.vatRates.map((v) => v.id));
-  priceLists.forEach((list, i) => {
-    if (!knownTemplate(list.templateId)) list.templateId = settings.defaultTemplateId;
-    list.categories.forEach((c, j) =>
-      c.rows.forEach((row, k) => {
-        if (!vatIds.has(row.vatRateId)) throw new BackupError('invalid', `priceLists[${i}].categories[${j}].rows[${k}].vatRateId`);
-      }),
-    );
-  });
+  priceLists.forEach((list, i) => checkReferences(list, settings, knownTemplate, `priceLists[${i}]`));
 
-  if (company.logo) {
-    try {
-      const checked = await validateLogo(base64ToBytes(company.logo.data));
-      if (checked.type !== company.logo.type) throw new Error('type');
-      company.logo = checked;
-    } catch {
-      throw new BackupError('invalid', 'company.logo');
-    }
-  }
-  return { settings, company, templates, priceLists };
+  return { settings, company: await checkLogo(company, 'company'), templates, priceLists };
 }

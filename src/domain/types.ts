@@ -1,4 +1,5 @@
-// The data model. Everything is stored in the browser (IndexedDB) and in JSON backups in this shape.
+// The data model. Everything is stored in the browser (IndexedDB), on the server in server mode, and in JSON backups in
+// this shape.
 
 export type Language = 'fi' | 'en';
 export const LANGUAGES: readonly Language[] = ['fi', 'en'];
@@ -129,6 +130,9 @@ export interface Settings {
   defaultCurrency: CurrencyCode;
   defaultTemplateId: string;
 }
+
+/** The settings an organisation shares in server mode. The language of the application stays personal. */
+export type SharedSettings = Omit<Settings, 'language'>;
 
 /** Everything the application stores, as written to a JSON backup. */
 export interface AppData {

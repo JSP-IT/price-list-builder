@@ -1,0 +1,48 @@
+// Session status and sign-out of server mode. There is no password sign-in: people come only through single sign-on,
+// and the web client goes there by itself (see ssoAuto) unless the person has just signed out or it went there less
+// than a minute ago.
+import type { FastifyInstance } from 'fastify';
+import type { AppContext } from '../http.ts';
+import { cookie, parseCookies, sessionCookie } from '../http.ts';
+import { deleteSession, SESSION_COOKIE, sessionIdToken } from '../auth/sessions.ts';
+
+const COOKIE_PREFIX = SESSION_COOKIE.split('_')[0];
+/** Set when the web client goes to single sign-on by itself. While it lasts, the client waits for a click (loop guard). */
+export const SSO_AUTO_COOKIE = `${COOKIE_PREFIX}_sso_auto`;
+/** Set at sign-out. The client then says so and does not go to single sign-on by itself. */
+export const SIGNED_OUT_COOKIE = `${COOKIE_PREFIX}_signed_out`;
+
+export async function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): Promise<void> {
+  const { config } = ctx;
+  const flag = (name: string, value: string, maxAge: number) => cookie(name, value, config, maxAge, 'Lax');
+
+  app.get('/api/auth/status', async (req, reply) => {
+    const cookies = parseCookies(req.headers.cookie);
+    const signedOut = !req.user && cookies[SIGNED_OUT_COOKIE] === '1';
+    // Go to single sign-on by itself, except right after sign-out, and at most once a minute, so that a browser that
+    // does not keep the session cookie cannot loop.
+    const ssoAuto = !req.user && !signedOut && !cookies[SSO_AUTO_COOKIE];
+    if (ssoAuto) reply.header('Set-Cookie', flag(SSO_AUTO_COOKIE, '1', 60));
+    else if (req.user && cookies[SIGNED_OUT_COOKIE]) reply.header('Set-Cookie', flag(SIGNED_OUT_COOKIE, '', 0));
+    return {
+      user: req.user ? { name: req.user.name, email: req.user.email, role: req.user.role } : null,
+      sso: { providerName: ctx.oidc.settings.providerName },
+      suiteUrl: config.suiteUrl,
+      ssoAuto,
+      signedOut,
+    };
+  });
+
+  /** Ends the session here and returns the provider's sign-out address, where the client goes next. */
+  app.post('/api/auth/logout', async (req, reply) => {
+    let idToken = '';
+    if (req.sessionToken) {
+      idToken = sessionIdToken(ctx.db, req.sessionToken);
+      deleteSession(ctx.db, req.sessionToken);
+    }
+    // The provider returns to the app's start page, which then shows a notice instead of signing in again.
+    reply.header('Set-Cookie', [sessionCookie('', config, 0), flag(SIGNED_OUT_COOKIE, '1', 600)]);
+    const logoutUrl = idToken ? await ctx.oidc.logoutUrl(idToken) : null;
+    return logoutUrl ? { ok: true, logoutUrl } : { ok: true };
+  });
+}

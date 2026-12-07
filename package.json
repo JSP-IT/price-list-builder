@@ -8,13 +8,18 @@
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "server"
+  ],
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "dev:server": "npm run dev --workspace server",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && npm run build --workspace server",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "npm run start --workspace server",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --workspace server",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run && npm run test --workspace server",
     "licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {
