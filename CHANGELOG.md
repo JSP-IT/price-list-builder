@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- Moving to another JSP-IT Business Suite installation (server mode): `GET /api/suite/export` gives all shared data
+  (settings, company details with the logo, own templates and price lists) and its users as one export document,
+  without demo data or anything about sign-in; `GET /api/suite/import` tells whether the app is empty enough for an
+  import; and `POST /api/suite/import` imports a document into an empty app in one transaction, after validating
+  all of it with the backup import's code. Records keep their ids, people are matched by email address or added
+  without a sign-in, demo data is removed first, and nothing is sent. Administrators only, with the provider's
+  access token. The document's `data` is the backup format; see the README.
+- The database remembers the id of the export imported last (a new table, created automatically at start).
+
 ## [0.4.1] - 2026-12-08
 
 ### Changed
@@ -97,7 +110,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.2.0...v0.3.0

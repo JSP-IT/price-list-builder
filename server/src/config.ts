@@ -2,7 +2,8 @@
 // client, which keeps its data in the browser. With OIDC_ISSUER it runs in server mode: people sign in through single
 // sign-on and the data is stored on the server and shared by the organisation.
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface Config {
   host: string;
@@ -41,6 +42,24 @@ export interface OidcConfig {
 /** The app's id: its repository name. The client id at the provider when OIDC_CLIENT_ID is not set. */
 export const APP_ID = 'price-list-builder';
 export const APP_NAME = 'Price List Builder';
+
+/**
+ * The app's version, from the server's package.json: the nearest one above this module, both when it runs from the
+ * sources (server/src) and when compiled (server/dist/server/src).
+ */
+export const APP_VERSION: string = (() => {
+  let dir = dirname(fileURLToPath(import.meta.url));
+  for (let i = 0; i < 6; i++) {
+    try {
+      const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name?: string; version?: string };
+      if (pkg.name === `@${APP_ID}/server` && pkg.version) return pkg.version;
+    } catch {
+      // No package.json here: look one level up.
+    }
+    dir = dirname(dir);
+  }
+  return '0.0.0';
+})();
 
 function bool(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value === '') return fallback;

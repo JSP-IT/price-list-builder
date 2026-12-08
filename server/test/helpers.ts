@@ -99,7 +99,7 @@ export async function signIn(t: TestApp, provider: FakeProvider, claims: Claims 
 }
 
 /** A signed-in client with a role. */
-export async function as(t: TestApp, provider: FakeProvider, role: 'viewer' | 'editor' | 'admin' | 'none', sub = role): Promise<Client> {
+export async function as(t: TestApp, provider: FakeProvider, role: 'viewer' | 'editor' | 'admin' | 'none', sub: string = role): Promise<Client> {
   const roles = role === 'none' ? [] : [role];
   const { client, callback } = await signIn(t, provider, person(`sub-${sub}`, `${sub}@example.com`, CLIENT_ID, ...roles));
   expect(callback.statusCode, callback.body).toBe(303);

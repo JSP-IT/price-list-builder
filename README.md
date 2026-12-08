@@ -64,8 +64,9 @@ The application runs in one of two modes:
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
   two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
-  a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations), and
-  removable example data for trying the suite.
+  a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations),
+  removable example data for trying the suite, and the suite's export and import for moving the data to another
+  installation.
 
 ## Screenshots
 
@@ -92,7 +93,7 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.4
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.5
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
@@ -100,7 +101,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.4.1.zip` from the
+**From a release:** download `price-list-builder-v0.5.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -239,7 +240,7 @@ Then run the image with the settings and a volume for the database, behind a rev
 ```yaml
 services:
   price-list-builder:
-    image: ghcr.io/jsp-it/price-list-builder:0.4
+    image: ghcr.io/jsp-it/price-list-builder:0.5
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -352,6 +353,8 @@ session has ended), the change stays visible with an explanation, and the app tr
   the app, `POST` and `DELETE` the `admin` role. All three answer
   `{"contract": 1, "app": "price-list-builder", "demo": {"present": true, "items": 21}}` with the number of demo
   records stored.
+- `GET /api/suite/export`, `GET /api/suite/import` and `POST /api/suite/import` move all the data to another suite
+  installation; administrators only. See [Moving to another suite installation](#moving-to-another-suite-installation).
 
 All of them accept only the provider's signed access tokens whose audience includes the app's client, and need a
 role in the app; the person is linked like at sign-in. See the suite's
@@ -432,6 +435,69 @@ replaces the earlier example data.
 - A demo price list that someone has edited is still demo data and is removed with the rest.
 
 The web page's own **Load sample price lists** button is unchanged: its lists are ordinary price lists.
+
+#### Moving to another suite installation
+
+JSP-IT Business Suite moves all its apps' data from one installation to another (for example from a hosted suite to
+the organisation's own server) with one export and one import, which the suite's dashboard runs for every app.
+Price List Builder takes part with all its shared data and its users; see the
+[suite's README](https://github.com/JSP-IT/jsp-business-suite#readme). In local mode there is nothing on the server
+to move: use a backup file instead.
+
+- `GET /api/suite/export` (admin) gives the export document: the shared settings, the company details with the
+  logo, the own templates and the price lists, without demo data and without anything about sign-in (no subjects,
+  roles or sessions). Settings and company details that the demo filled in are exported as they were before it,
+  and a price list that uses a demo template gets the template removing the demo would give it.
+- `GET /api/suite/import` (admin) tells whether the app can take an import: `empty` is true when it has no own
+  templates or price lists (the settings, the company details, users and demo data do not count), `blocking`
+  counts what it has, `demo` tells whether demo data is there and `importedFrom` is the id of the export imported
+  last.
+- `POST /api/suite/import` (admin) with `{"contract": 1, "exportId": "<uuid>", "document": {...}, "urlRewrites": [...]}`
+  (up to 64 MB) imports a document into an empty app in one transaction: it refuses an app that is not empty (409
+  `not_empty` with the counts), an unknown format or a newer version (400 `unsupported_format`) and any invalid
+  value or broken reference (400 `invalid_document` with the place in `detail`) before anything is written. It
+  removes the demo data as `DELETE /api/suite/demo` does, replaces the settings and the company details, and stores
+  every template and price list with its own id, so the links to them (and the catalog items' ids) keep working.
+  The app stores no addresses of other apps, so `urlRewrites` changes nothing here. It sends nothing to anyone.
+- **People** are matched by email address, without regard to case: the administrator who runs the import, and
+  anyone who has already signed in, keep their user. Everyone else gets a user with that email address and name,
+  deactivated if they were, with the lowest role (viewer) and no sign-in: single sign-on links them at their first
+  sign-in, by their verified email address, and gives them their role.
+
+The export document's `data` is the [backup format](#backups-and-import-in-server-mode) without the personal
+language, and every record also names the users who created and last changed it:
+
+```json
+{
+  "contract": 1,
+  "app": "price-list-builder",
+  "format": "price-list-builder-suite-export",
+  "formatVersion": 1,
+  "appVersion": "0.5.0",
+  "exportedAt": "2026-12-08T10:15:00.000Z",
+  "users": [{ "ref": "u1", "email": "maija@example.com", "name": "Maija Virtanen", "active": true, "prefs": {} }],
+  "data": {
+    "format": "price-list-builder-backup",
+    "version": 1,
+    "settings": { "vatRates": [{ "id": "a1b2...", "basisPoints": 2550, "label": "General rate" }], "defaultVatRateId": "a1b2...", "defaultCurrency": "EUR", "defaultTemplateId": "builtin-classic", "createdBy": null, "updatedBy": "u1" },
+    "company": { "name": "Esimerkki Oy", "...": "...", "logo": { "type": "image/png", "data": "<base64>", "width": 360, "height": 360 }, "createdBy": null, "updatedBy": "u1" },
+    "templates": [{ "id": "house", "name": "House style", "...": "...", "createdBy": "u1", "updatedBy": "u1" }],
+    "priceLists": [{ "id": "3f0c2a9e-...", "name": "Office cleaning", "...": "as in a backup", "createdBy": "u1", "updatedBy": "u1" }]
+  },
+  "counts": { "templates": 1, "priceLists": 1 }
+}
+```
+
+- `users`: every user of the app except the demo's example people, with a `ref` (`u` and the local id) that
+  `createdBy` and `updatedBy` use, the email address in lower case, the name and whether the user is active.
+  `prefs` is always empty: the interface language stays in each browser. `createdBy` and `updatedBy` are `null`
+  when nobody is known (the settings and company details are created by the app itself).
+- The templates and price lists are in the order they were stored, which is the order the app shows them in; the
+  same data always gives the same document apart from `exportedAt`. Versions are not exported: imported records
+  start again at version 1. An imported price list keeps its own creation and change times, which the dashboard's
+  feed uses.
+- The import validates `data` with the same code as a backup import, the logo included, so anything a backup may
+  not hold is refused; like a backup, `data` may take at most 50 MB.
 
 ### API
 

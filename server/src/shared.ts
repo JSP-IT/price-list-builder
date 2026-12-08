@@ -7,6 +7,8 @@ export { samplePriceLists } from '../../src/domain/samples.ts';
 export { LIMITS } from '../../src/domain/types.ts';
 export type { AppData, Company, Language, PriceList, Settings, SharedSettings, Template } from '../../src/domain/types.ts';
 export {
+  BACKUP_FORMAT,
+  BACKUP_VERSION,
   BackupError,
   backupFileName,
   createBackup,
