@@ -1,4 +1,4 @@
-// Example data for JSP Business Suite (POST, DELETE and GET /api/suite/demo): the price lists and templates a small
+// Example data for JSP-IT Business Suite (POST, DELETE and GET /api/suite/demo): the price lists and templates a small
 // Finnish cleaning and property services company ("Esimerkki Oy", "Example Ltd") would have, made by a few example
 // people and by the administrator who asked for them, with changes earlier today so that the dashboard's feed has
 // something to show.

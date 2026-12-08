@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Suite endpoint `GET /api/suite/catalog?q=&limit=` for the suite's other apps, such as Quotation Calculator: the
+  priced rows of the price lists (name, description, unit, price as a decimal string, currency, the row's VAT rate
+  and whether the price includes VAT), searchable by name and description, at most 50 at a time, for any role.
+
+### Changed
+
+- The suite is now called JSP-IT Business Suite (it was JSP Business Suite), also in the link back to the suite.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
@@ -79,7 +91,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/JSP-IT/price-list-builder/compare/v0.1.1...v0.1.2

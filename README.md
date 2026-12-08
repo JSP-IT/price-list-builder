@@ -4,6 +4,8 @@
 [![Release](https://img.shields.io/github/v/release/JSP-IT/price-list-builder)](https://github.com/JSP-IT/price-list-builder/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+> **Part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: nine JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Price List Builder also works on its own, as described below.
+
 Create **professional price lists** for your products and services in the browser. Organise rows into
 **categories**, enter prices **including or excluding VAT** with your own **VAT rates**, add your **company details
 and logo**, pick or design a **template**, and watch the **live preview** while you type. When it looks right,
@@ -15,7 +17,7 @@ The application runs in one of two modes:
 - **Local mode** (the default): there is **no server, no account and no external service**. The application is a
   static web page, and your data is stored only in your own browser (IndexedDB) on your device.
 - **Server mode** (optional, switched on by configuration): people sign in with single sign-on (OpenID Connect, for
-  example Keycloak in [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite)), and the price lists,
+  example Keycloak in [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)), and the price lists,
   templates, company details and settings are stored on your server and shared by everyone in the organisation, with
   viewer, editor and administrator roles. See [Server mode](#server-mode).
 
@@ -61,7 +63,8 @@ The application runs in one of two modes:
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
-  two people change the same price list, numbers and the day's activity for the JSP Business Suite dashboard, and
+  two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
+  a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations), and
   removable example data for trying the suite.
 
 ## Screenshots
@@ -89,7 +92,7 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.3
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.4
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
@@ -97,7 +100,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.3.0.zip` from the
+**From a release:** download `price-list-builder-v0.4.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -211,7 +214,7 @@ The sample company, names and contact details are invented.
 ## Server mode
 
 In server mode the same application works like the other server apps of
-[JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
+[JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
 sign-on, and the price lists, templates, company details, logo and business settings are stored on the server in
 SQLite and shared by everyone who may use the app. The container image does both: without `OIDC_ISSUER` it runs in
 local mode exactly as before, with `OIDC_ISSUER` it runs in server mode.
@@ -222,7 +225,7 @@ means local mode. The release archives therefore keep working on any static host
 
 ### Running it
 
-In JSP Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
+In JSP-IT Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
 To run it yourself, register the app at your OpenID Connect provider (Keycloak, Microsoft Entra ID or any standard
 provider) as a confidential client with:
 
@@ -236,7 +239,7 @@ Then run the image with the settings and a volume for the database, behind a rev
 ```yaml
 services:
   price-list-builder:
-    image: ghcr.io/jsp-it/price-list-builder:0.3
+    image: ghcr.io/jsp-it/price-list-builder:0.4
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -278,11 +281,11 @@ All settings are environment variables. None is needed in local mode.
 | Variable | Default | Description |
 |---|---|---|
 | `OIDC_ISSUER` | – | The single sign-on provider, for example `https://auth.example.com/realms/example`. Switches server mode on. |
-| `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary and feed are built from it. |
+| `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary, feed and catalog are built from it. |
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
-| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP Business Suite`. |
-| `SUITE_URL` | – | Address of the JSP Business Suite dashboard, linked from the app's header. |
+| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP-IT Business Suite`. |
+| `SUITE_URL` | – | Address of the JSP-IT Business Suite dashboard, linked from the app's header. |
 | `DATABASE_PATH` | `/data/price-list-builder.db` | The SQLite database, created on first start. Not used in local mode. |
 | `COOKIE_SECURE` | `true` in the image | Mark the session cookie `Secure`. Set to `false` only when people use the app over plain HTTP on another address than `localhost`. |
 | `SESSION_IDLE_MINUTES` | `480` | Sign out after this much inactivity. |
@@ -331,7 +334,7 @@ session has ended), the change stays visible with an explanation, and the app tr
   `docker compose exec price-list-builder node -e "new (require('node:sqlite').DatabaseSync)('/data/price-list-builder.db').exec(\"VACUUM INTO '/data/backup.db'\")"`.
   To restore, stop the app and replace the database file (remove the `-wal` and `-shm` files next to it).
 
-### JSP Business Suite dashboard
+### JSP-IT Business Suite dashboard
 
 - `GET /api/suite/summary` gives the dashboard the number of price lists, the number changed in the last 30 days
   and the number without any rows (a warning when there are some), each linking to the price lists.
@@ -343,6 +346,8 @@ session has ended), the change stays visible with an explanation, and the app tr
   document), so the answer is always
   `{"contract": 1, "app": "price-list-builder", "from": ..., "to": ..., "items": []}`. `from` and `to` are
   required; a missing or invalid value, `to` before `from` or more than 92 days answers 400.
+- `GET /api/suite/catalog?q=<text>&limit=<n>` gives the suite's other apps the priced rows of the price lists, for
+  example for Quotation Calculator's "Add from price list". See [Catalog for other apps](#catalog-for-other-apps).
 - `GET`, `POST` and `DELETE /api/suite/demo` show, add and remove the suite's example data. `GET` needs a role in
   the app, `POST` and `DELETE` the `admin` role. All three answer
   `{"contract": 1, "app": "price-list-builder", "demo": {"present": true, "items": 21}}` with the number of demo
@@ -351,6 +356,58 @@ session has ended), the change stays visible with an explanation, and the app tr
 All of them accept only the provider's signed access tokens whose audience includes the app's client, and need a
 role in the app; the person is linked like at sign-in. See the suite's
 [integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
+
+#### Catalog for other apps
+
+Other apps of the suite call `GET /api/suite/catalog` from their server, with the signed-in person's own access
+token, to offer the rows of the price lists as products: Quotation Calculator adds a chosen row to a quotation with
+its name, unit, price and VAT rate. Price List Builder only answers; it calls no other app and needs no setting for
+this. Any role (`viewer`, `editor`, `admin`) may ask, and as every role sees every price list in the app, everyone
+gets the same items.
+
+- `q` (optional, at most 100 characters): only rows whose name or description contains the text, ignoring case
+  and the spaces around it. Price lists have no product codes. Empty or missing: all rows.
+- `limit` (optional, a whole number 1–50, default 20): the most items in the answer.
+- Anything else in `q` or `limit` (too long, `0`, `51`, `1.5`, `abc`, an empty `limit`, a repeated parameter)
+  answers 400 with `"error": "validation"`.
+- The items are sorted by the price list's name (alphabetically, in the language of `Accept-Language`, then by the
+  list's id) and then by the row's place in the list: the categories in order, the rows of each in order. The
+  example data of the suite is included like any other price list.
+
+```json
+{
+  "contract": 1,
+  "app": "price-list-builder",
+  "items": [
+    {
+      "id": "3f0c2a9e-8d1b-4c7e-9a51-6b2f0d4e7c18:b81d5e40-2f6a-4c93-8e07-1a9c3d5f6e2b",
+      "list": { "id": "3f0c2a9e-8d1b-4c7e-9a51-6b2f0d4e7c18", "name": "Office cleaning for businesses" },
+      "name": "Office cleaning, under 200 m²",
+      "description": "",
+      "unit": "month",
+      "price": "390.00",
+      "currency": "EUR",
+      "vatRate": "25.5",
+      "vatIncluded": false,
+      "url": "https://prices.example.com/#/lists/3f0c2a9e-8d1b-4c7e-9a51-6b2f0d4e7c18"
+    }
+  ]
+}
+```
+
+How a price list maps to the items:
+
+| Item | From the price list |
+|---|---|
+| (which rows) | Every row of every category. Categories are the headings of the document and the introduction and terms are text, so they are never items. A row without a name (added but not filled in) is left out; a row with a name is an item even when its price is 0. |
+| `id` | `<price list id>:<row id>`, which stays the same when the list or the row is edited or moved. If that would be longer than 80 characters (only possible with long ids from an imported backup), `item-` and 40 characters of its SHA-256 hash. |
+| `list` | The price list's id and its name in the list of price lists; a list without a name is named by its heading, or "(no name)" ("(nimetön)" in Finnish). |
+| `name`, `description`, `unit` | The row's own fields with the spaces around them removed; `description` and `unit` may be `""`. At most 200, 2000 and 30 characters, as in the app. |
+| `price` | The price typed in the row, in the list's currency, as a decimal string with a dot and two decimals (`"42.50"`, `"0.00"`). It is the exact stored price, never a calculated one: the list decides whether prices are typed including or excluding VAT. A starting price ("from €45.00") is the price without the "from". |
+| `vatIncluded` | `true` when the list's prices are typed including VAT ("I enter prices: including VAT" in the list's settings), `false` when excluding. Whether the document shows net, gross or both prices does not matter. |
+| `vatRate` | The row's own VAT rate (one of the organisation's VAT rates in the settings) in percent, with a dot and no trailing zeros: `"25.5"`, `"14"`, `"0"`. Every row has a rate, so it is `null` only if a rate could not be found. |
+| `currency` | The price list's currency: `EUR`, `SEK`, `NOK`, `DKK`, `USD` or `GBP`. Different lists may have different currencies. |
+| `url` | The price list in the app, built from `PUBLIC_URL`: `<PUBLIC_URL>/#/lists/<price list id>`. |
 
 #### Demo data
 

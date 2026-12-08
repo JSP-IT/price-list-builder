@@ -1,4 +1,4 @@
-// What this app shows on the JSP Business Suite dashboard (integration contract version 1): a few numbers (summary),
+// What this app shows on the JSP-IT Business Suite dashboard (integration contract version 1): a few numbers (summary),
 // the price lists created or changed during a day (the "Today" feed) and the dated things of a range of days (the
 // agenda, which is empty: price lists have no due dates). Every role may open every price list, so all of them show
 // the same for everyone.

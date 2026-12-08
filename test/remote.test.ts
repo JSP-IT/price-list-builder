@@ -72,8 +72,8 @@ describe('server mode detection', () => {
     mockFetch(() => ({ body: { mode: 'local' } }));
     expect(await detectServerMode()).toBeNull();
     vi.restoreAllMocks();
-    const calls = mockFetch(() => ({ body: { mode: 'server', providerName: 'JSP Business Suite' } }));
-    expect(await detectServerMode()).toEqual({ mode: 'server', providerName: 'JSP Business Suite' });
+    const calls = mockFetch(() => ({ body: { mode: 'server', providerName: 'JSP-IT Business Suite' } }));
+    expect(await detectServerMode()).toEqual({ mode: 'server', providerName: 'JSP-IT Business Suite' });
     expect(calls[0]!.url).toBe('/api/config');
   });
 });
