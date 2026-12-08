@@ -12,10 +12,11 @@ We aim to acknowledge reports within 5 business days and will agree on a fix and
 
 | Version | Supported |
 | --- | --- |
-| 0.4.x | Yes |
-| 0.3.x | No (update to 0.4) |
-| 0.2.x | No (update to 0.4) |
-| 0.1.x | No (update to 0.4; local mode is unchanged) |
+| 0.5.x | Yes |
+| 0.4.x | No (update to 0.5) |
+| 0.3.x | No (update to 0.5) |
+| 0.2.x | No (update to 0.5) |
+| 0.1.x | No (update to 0.5; local mode is unchanged) |
 
 ## Scope
 
@@ -46,6 +47,13 @@ forgery, and data that the server stores without validating it.
     browsers never add by themselves; adding and removing demo data needs the `admin` role. Demo users have
     `.invalid` email addresses, no single sign-on subject and are deactivated, so nobody can sign in as them or be
     linked to them.
+  - Moving to another suite installation (`/api/suite/export` and `/api/suite/import`) needs the `admin` role and the
+    provider's access token; the person is checked before the body of an import is read. The export holds the shared
+    data and each user's email address, name and whether they are active, never their provider subject, role,
+    sessions or tokens. An import is validated completely with the backup import's code, the logo included, before
+    anything is written, and runs in one transaction; it is refused when the app already has own templates or price
+    lists. Users it creates have no sign-in and the lowest role until single sign-on links them by their verified
+    email address.
   - Every record is validated with the same code as backup imports (types, lengths, identifiers, colours, dates,
     VAT and template references, the logo image) before it is stored; request bodies are size-limited. SQL uses
     bound parameters only. The database file is created with `0600` permissions.
