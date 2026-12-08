@@ -1,9 +1,9 @@
 // Sample data: a fictional property services company with three price lists. Loaded from the empty start page, so
 // a new user can see a finished price list at once. Names, numbers and addresses are invented.
 
-import { newCategory, newPriceList, newRow } from './defaults';
-import { parseMoney } from './money';
-import type { Company, Language, PriceList, Settings } from './types';
+import { newCategory, newPriceList, newRow } from './defaults.ts';
+import { parseMoney } from './money.ts';
+import type { Company, Language, PriceList, Settings } from './types.ts';
 
 type SampleRow = [name: string, unit: string, price: string, description?: string, vat?: number, from?: boolean];
 type SampleCategory = [name: string, description: string, rows: SampleRow[]];

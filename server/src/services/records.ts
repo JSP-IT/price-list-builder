@@ -187,8 +187,11 @@ export class RecordStore {
         });
       }
       if (current) {
+        // Settings or company details that the demo data filled in become the organisation's own once someone
+        // changes them, so removing the demo data keeps them. Demo price lists and templates stay demo data.
+        const keep = single ? ', demo = 0, demo_original = NULL' : '';
         this.db
-          .prepare('UPDATE records SET data = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE kind = ? AND id = ?')
+          .prepare(`UPDATE records SET data = ?, version = version + 1, updated_at = ?, updated_by = ?${keep} WHERE kind = ? AND id = ?`)
           .run(JSON.stringify(data), this.now().toISOString(), user.id, kind, id);
         return { data, version: current.version + 1 };
       }

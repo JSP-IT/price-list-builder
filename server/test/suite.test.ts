@@ -25,7 +25,7 @@ function list(settings: SharedSettings, name: string, rows = 1): PriceList {
 const get = (t: TestApp, url: string, token?: string, lang?: string) =>
   t.app.inject({ method: 'GET', url, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(lang ? { 'accept-language': lang } : {}) } });
 
-/** Checks what the summary and the feed have in common: tokens, roles and 404 without single sign-on. */
+/** Checks what the summary, the feed and the agenda have in common: tokens, roles and 404 without single sign-on. */
 async function checkAccess(path: string) {
   const plain = await makeApp({ ...loadConfig({ NODE_ENV: 'test' }), clientDir: null });
   expect((await get(plain, path, 'x')).statusCode).toBe(404);
@@ -84,12 +84,16 @@ describe('suite summary', () => {
       items: [
         { id: 'price_lists', label: 'Price lists', value: 3, tone: 'neutral', url: `${PUBLIC_URL}/#/` },
         { id: 'changed_recently', label: 'Price lists changed in the last 30 days', value: 2, tone: 'neutral', url: `${PUBLIC_URL}/#/` },
-        { id: 'without_rows', label: 'Price lists without rows', value: 1, tone: 'neutral', url: `${PUBLIC_URL}/#/` },
+        { id: 'without_rows', label: 'Price lists without rows', value: 1, tone: 'warning', url: `${PUBLIC_URL}/#/` },
       ],
     });
     const fi = (await get(t, '/api/suite/summary', token, 'fi')).json();
     expect(fi.items.map((i: { label: string }) => i.label)).toEqual(['Hinnastot', 'Viimeisen 30 päivän aikana muutetut hinnastot', 'Hinnastot ilman rivejä']);
     for (const item of fi.items) expect(item.id).toMatch(/^[a-z_]+$/);
+
+    // A list without rows is unfinished: the warning goes once it has rows.
+    t.db.prepare("DELETE FROM records WHERE kind = 'priceLists' AND data LIKE '%\"name\":\"Empty\"%'").run();
+    expect((await get(t, '/api/suite/summary', token)).json().items[2]).toMatchObject({ value: 0, tone: 'neutral' });
   });
 });
 
@@ -183,5 +187,55 @@ describe('suite feed', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(50);
     const times = items.map((i) => Date.parse(i.time));
     expect([...times].sort((a, b) => a - b)).toEqual(times);
+  });
+});
+
+describe('suite agenda', () => {
+  const RANGE = `from=${TODAY}&to=2026-12-31`;
+
+  it('checks the bearer token and the role, and answers 404 without single sign-on', () => checkAccess(`/api/suite/agenda?${RANGE}`));
+
+  it('refuses a missing or invalid range or time zone and ranges over 92 days', async () => {
+    const t = await makeApp(serverConfig(provider));
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    const bad = [
+      '',
+      `?from=${TODAY}`,
+      '?to=2026-12-31',
+      '?from=2026-02-30&to=2026-03-02',
+      '?from=today&to=2026-12-31',
+      `?from=${TODAY}&to=2026-12-6`,
+      `?from=${TODAY}&to=2026-12-06`,
+      '?from=2026-01-01&to=2026-04-03',
+      `?${RANGE}&tz=Mars/Olympus_Mons`,
+      `?${RANGE}&tz=`,
+      `?${RANGE}&tz=%2B02:00`,
+    ];
+    for (const query of bad) {
+      const res = await get(t, `/api/suite/agenda${query}`, token);
+      expect(res.statusCode, query).toBe(400);
+      expect(res.json().error, query).toBe('validation');
+    }
+    // 92 days inclusive is the most; one day is the least.
+    for (const query of ['?from=2026-01-01&to=2026-04-02', `?from=${TODAY}&to=${TODAY}&tz=America/New_York`]) {
+      expect((await get(t, `/api/suite/agenda${query}`, token)).statusCode, query).toBe(200);
+    }
+  });
+
+  it('is empty, because price lists have no dates, also with demo data, and matches the agenda items of the feed', async () => {
+    const t = await makeApp(serverConfig(provider), new Date(`${TODAY}T11:00:00`));
+    const admin = await provider.sign(person('sub-a', 'a@example.com', CLIENT_ID, 'admin'));
+    expect((await t.app.inject({ method: 'POST', url: '/api/suite/demo?tz=Europe/Helsinki', headers: { authorization: `Bearer ${admin}` } })).statusCode).toBe(200);
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    for (const lang of ['en', 'fi']) {
+      const res = await get(t, `/api/suite/agenda?from=2026-11-01&to=2027-01-31&tz=Europe/Helsinki`, token, lang);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.json()).toEqual({ contract: 1, app: 'price-list-builder', from: '2026-11-01', to: '2027-01-31', items: [] });
+    }
+    // The feed of each day has the same agenda items (none) and only activity besides.
+    const feed = (await get(t, `/api/suite/feed?date=${TODAY}&tz=Europe/Helsinki`, token)).json().items as { kind: string }[];
+    expect(feed.length).toBeGreaterThan(0);
+    expect(feed.filter((i) => i.kind === 'agenda')).toEqual((await get(t, `/api/suite/agenda?from=${TODAY}&to=${TODAY}&tz=Europe/Helsinki`, token)).json().items);
   });
 });

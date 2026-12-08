@@ -61,7 +61,8 @@ The application runs in one of two modes:
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
-  two people change the same price list, and numbers and the day's activity for the JSP Business Suite dashboard.
+  two people change the same price list, numbers and the day's activity for the JSP Business Suite dashboard, and
+  removable example data for trying the suite.
 
 ## Screenshots
 
@@ -88,7 +89,7 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.2
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.3
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
@@ -96,7 +97,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.2.0.zip` from the
+**From a release:** download `price-list-builder-v0.3.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -235,7 +236,7 @@ Then run the image with the settings and a volume for the database, behind a rev
 ```yaml
 services:
   price-list-builder:
-    image: ghcr.io/jsp-it/price-list-builder:0.2
+    image: ghcr.io/jsp-it/price-list-builder:0.3
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -286,7 +287,7 @@ All settings are environment variables. None is needed in local mode.
 | `COOKIE_SECURE` | `true` in the image | Mark the session cookie `Secure`. Set to `false` only when people use the app over plain HTTP on another address than `localhost`. |
 | `SESSION_IDLE_MINUTES` | `480` | Sign out after this much inactivity. |
 | `SESSION_MAX_HOURS` | `168` | Maximum session length. |
-| `TZ` | `UTC` in the image | Time zone of the server; decides what "today" is for the suite feed when the dashboard does not say. |
+| `TZ` | `UTC` in the image | Time zone of the server; decides what "today" is for the suite feed, agenda and demo data when the suite does not say. |
 | `HOST` | `0.0.0.0` in the image | Address to listen on. |
 | `PORT` | `8080` | Port. |
 | `LOG_LEVEL` | `info` in the image | `fatal`, `error`, `warn`, `info`, `debug`. |
@@ -333,14 +334,47 @@ session has ended), the change stays visible with an explanation, and the app tr
 ### JSP Business Suite dashboard
 
 - `GET /api/suite/summary` gives the dashboard the number of price lists, the number changed in the last 30 days
-  and the number without any rows, in neutral tones, each linking to the price lists.
+  and the number without any rows (a warning when there are some), each linking to the price lists.
 - `GET /api/suite/feed?date=YYYY-MM-DD&tz=<IANA zone>` gives the dashboard's "Today" feed the price lists created
   or changed during the day (up to now), with who did it, each linking to the price list. Without `date` and `tz`
-  the day is today in the server's time zone. Price lists have no dates of their own, so there is no agenda.
+  the day is today in the server's time zone.
+- `GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>` gives the suite's calendars the dated things
+  of up to 92 days, as the feed's agenda items. Price lists have no due dates (the validity period is text on the
+  document), so the answer is always
+  `{"contract": 1, "app": "price-list-builder", "from": ..., "to": ..., "items": []}`. `from` and `to` are
+  required; a missing or invalid value, `to` before `from` or more than 92 days answers 400.
+- `GET`, `POST` and `DELETE /api/suite/demo` show, add and remove the suite's example data. `GET` needs a role in
+  the app, `POST` and `DELETE` the `admin` role. All three answer
+  `{"contract": 1, "app": "price-list-builder", "demo": {"present": true, "items": 21}}` with the number of demo
+  records stored.
 
-Both accept only the provider's signed access tokens whose audience includes the app's client, and need a role in
-the app. See the suite's
+All of them accept only the provider's signed access tokens whose audience includes the app's client, and need a
+role in the app; the person is linked like at sign-in. See the suite's
 [integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
+
+#### Demo data
+
+`POST /api/suite/demo?tz=<IANA zone>` (the time zone is optional, the server's own by default) fills the app with
+the price lists of an example cleaning and property services company, in the language of `Accept-Language`
+(Finnish or English): 13 price lists with categories and rows (including the web page's three sample lists and one
+draft without rows), three own templates, and three example people (Maija Virtanen, Juha Nieminen and Anna
+Korhonen) who made and changed them over the past year. The administrator who adds the data made or changed some of
+the lists, and some were created or changed earlier today, so the dashboard's numbers and "Today" feed have
+something to show. Company details that are still empty are filled in as "Esimerkki Oy" or "Example Ltd", and
+settings that are still the defaults get one of the demo templates as the default template. Adding it again
+replaces the earlier example data.
+
+- Every record the demo adds is **marked as demo data in the database** (a `demo` column); nothing is guessed from
+  the content, and real price lists, templates, settings and company details are never changed by adding it.
+- The example people have email addresses under the reserved `.invalid` domain, no single sign-on subject and are
+  deactivated: nobody can sign in as them, and single sign-on never links a person to them.
+- `DELETE /api/suite/demo` removes the demo price lists, templates and people and nothing else. A real price list
+  that uses a demo template switches to the default template, as when a template is deleted in the app. Company
+  details and settings that the demo filled in get their earlier, empty or default state back, unless someone has
+  changed them since; then they are kept as the organisation's own (only a demo default template is reset).
+- A demo price list that someone has edited is still demo data and is removed with the rest.
+
+The web page's own **Load sample price lists** button is unchanged: its lists are ordinary price lists.
 
 ### API
 
@@ -360,7 +394,9 @@ The web page uses a small JSON API; every request needs the session cookie, and 
 | `POST /api/backup` | admin | Replaces all shared data with a backup |
 | `GET /healthz` | – | Health check |
 
-Every record is validated with the same code as backups and CSV imports in the web page.
+Every record is validated with the same code as backups and CSV imports in the web page. The suite endpoints
+(`/api/suite/...`, see above) are separate: they take the provider's bearer access token instead of the session
+cookie and need no `X-Requested-With` header.
 
 ## Deployment
 
