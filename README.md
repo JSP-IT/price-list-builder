@@ -61,7 +61,8 @@ The application runs in one of two modes:
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
-  two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard, and
+  two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
+  a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations), and
   removable example data for trying the suite.
 
 ## Screenshots
@@ -278,7 +279,7 @@ All settings are environment variables. None is needed in local mode.
 | Variable | Default | Description |
 |---|---|---|
 | `OIDC_ISSUER` | – | The single sign-on provider, for example `https://auth.example.com/realms/example`. Switches server mode on. |
-| `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary and feed are built from it. |
+| `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary, feed and catalog are built from it. |
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
 | `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP-IT Business Suite`. |
@@ -343,6 +344,8 @@ session has ended), the change stays visible with an explanation, and the app tr
   document), so the answer is always
   `{"contract": 1, "app": "price-list-builder", "from": ..., "to": ..., "items": []}`. `from` and `to` are
   required; a missing or invalid value, `to` before `from` or more than 92 days answers 400.
+- `GET /api/suite/catalog?q=<text>&limit=<n>` gives the suite's other apps the priced rows of the price lists, for
+  example for Quotation Calculator's "Add from price list". See [Catalog for other apps](#catalog-for-other-apps).
 - `GET`, `POST` and `DELETE /api/suite/demo` show, add and remove the suite's example data. `GET` needs a role in
   the app, `POST` and `DELETE` the `admin` role. All three answer
   `{"contract": 1, "app": "price-list-builder", "demo": {"present": true, "items": 21}}` with the number of demo
@@ -351,6 +354,58 @@ session has ended), the change stays visible with an explanation, and the app tr
 All of them accept only the provider's signed access tokens whose audience includes the app's client, and need a
 role in the app; the person is linked like at sign-in. See the suite's
 [integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
+
+#### Catalog for other apps
+
+Other apps of the suite call `GET /api/suite/catalog` from their server, with the signed-in person's own access
+token, to offer the rows of the price lists as products: Quotation Calculator adds a chosen row to a quotation with
+its name, unit, price and VAT rate. Price List Builder only answers; it calls no other app and needs no setting for
+this. Any role (`viewer`, `editor`, `admin`) may ask, and as every role sees every price list in the app, everyone
+gets the same items.
+
+- `q` (optional, at most 100 characters): only rows whose name or description contains the text, ignoring case
+  and the spaces around it. Price lists have no product codes. Empty or missing: all rows.
+- `limit` (optional, a whole number 1–50, default 20): the most items in the answer.
+- Anything else in `q` or `limit` (too long, `0`, `51`, `1.5`, `abc`, an empty `limit`, a repeated parameter)
+  answers 400 with `"error": "validation"`.
+- The items are sorted by the price list's name (alphabetically, in the language of `Accept-Language`, then by the
+  list's id) and then by the row's place in the list: the categories in order, the rows of each in order. The
+  example data of the suite is included like any other price list.
+
+```json
+{
+  "contract": 1,
+  "app": "price-list-builder",
+  "items": [
+    {
+      "id": "3f0c2a9e-8d1b-4c7e-9a51-6b2f0d4e7c18:b81d5e40-2f6a-4c93-8e07-1a9c3d5f6e2b",
+      "list": { "id": "3f0c2a9e-8d1b-4c7e-9a51-6b2f0d4e7c18", "name": "Office cleaning for businesses" },
+      "name": "Office cleaning, under 200 m²",
+      "description": "",
+      "unit": "month",
+      "price": "390.00",
+      "currency": "EUR",
+      "vatRate": "25.5",
+      "vatIncluded": false,
+      "url": "https://prices.example.com/#/lists/3f0c2a9e-8d1b-4c7e-9a51-6b2f0d4e7c18"
+    }
+  ]
+}
+```
+
+How a price list maps to the items:
+
+| Item | From the price list |
+|---|---|
+| (which rows) | Every row of every category. Categories are the headings of the document and the introduction and terms are text, so they are never items. A row without a name (added but not filled in) is left out; a row with a name is an item even when its price is 0. |
+| `id` | `<price list id>:<row id>`, which stays the same when the list or the row is edited or moved. If that would be longer than 80 characters (only possible with long ids from an imported backup), `item-` and 40 characters of its SHA-256 hash. |
+| `list` | The price list's id and its name in the list of price lists; a list without a name is named by its heading, or "(no name)" ("(nimetön)" in Finnish). |
+| `name`, `description`, `unit` | The row's own fields with the spaces around them removed; `description` and `unit` may be `""`. At most 200, 2000 and 30 characters, as in the app. |
+| `price` | The price typed in the row, in the list's currency, as a decimal string with a dot and two decimals (`"42.50"`, `"0.00"`). It is the exact stored price, never a calculated one: the list decides whether prices are typed including or excluding VAT. A starting price ("from €45.00") is the price without the "from". |
+| `vatIncluded` | `true` when the list's prices are typed including VAT ("I enter prices: including VAT" in the list's settings), `false` when excluding. Whether the document shows net, gross or both prices does not matter. |
+| `vatRate` | The row's own VAT rate (one of the organisation's VAT rates in the settings) in percent, with a dot and no trailing zeros: `"25.5"`, `"14"`, `"0"`. Every row has a rate, so it is `null` only if a rate could not be found. |
+| `currency` | The price list's currency: `EUR`, `SEK`, `NOK`, `DKK`, `USD` or `GBP`. Different lists may have different currencies. |
+| `url` | The price list in the app, built from `PUBLIC_URL`: `<PUBLIC_URL>/#/lists/<price list id>`. |
 
 #### Demo data
 

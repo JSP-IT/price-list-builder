@@ -1,5 +1,5 @@
-// Single sign-on and the JSP-IT Business Suite endpoints (integration contract version 1): summary, feed, agenda and
-// demo data.
+// Single sign-on and the JSP-IT Business Suite endpoints (integration contract version 1): summary, feed, agenda,
+// demo data and the catalog of priced rows for the other apps.
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { pickLang, SSO_ERROR_CSS, ssoErrorPage, type SsoError } from '../auth/me
 import { OidcUnavailableError, roleFromToken, safeNext, type Identity } from '../auth/oidc.ts';
 import { createSession, ROLES, SESSION_COOKIE, type Role } from '../auth/sessions.ts';
 import { daysBetween, isTimeZone, localDate, serverTimeZone } from '../services/dates.ts';
+import { catalogItems, DEFAULT_LIMIT, MAX_LIMIT, MAX_QUERY_LENGTH } from '../services/catalog.ts';
 import { addDemo, demoStatus, removeDemo, type DemoStatus } from '../services/demo.ts';
 import { MAX_AGENDA_DAYS, suiteAgendaItems, suiteFeedItems, suiteSummaryItems } from '../services/suite.ts';
 import { isIsoDate, type Language } from '../shared.ts';
@@ -32,6 +33,17 @@ export const agendaQuery = z
   .object({ from: dateParam, to: dateParam, tz: tzParam.optional() })
   .refine((q) => q.to >= q.from, { message: 'to must not be before from', path: ['to'] })
   .refine((q) => daysBetween(q.from, q.to) < MAX_AGENDA_DAYS, { message: `At most ${MAX_AGENDA_DAYS} days`, path: ['to'] });
+
+/** Query of the catalog: the search text and the number of items, both optional. */
+export const catalogQuery = z.object({
+  q: z.string().max(MAX_QUERY_LENGTH).optional(),
+  limit: z
+    .string()
+    .regex(/^\d{1,3}$/, 'Expected a whole number')
+    .transform(Number)
+    .refine((n) => n >= 1 && n <= MAX_LIMIT, `Expected 1 to ${MAX_LIMIT}`)
+    .optional(),
+});
 
 /** Query of adding demo data: the IANA time zone of "today", optional. */
 export const demoQuery = z.object({ tz: tzParam.optional() });
@@ -166,6 +178,17 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     const q = agendaQuery.parse(req.query);
     const range = { from: q.from, to: q.to, tz: q.tz ?? serverTimeZone() };
     return { contract: 1, app: APP_ID, from: range.from, to: range.to, items: suiteAgendaItems(ctx.db, person.lang, config.publicUrl ?? '', range) };
+  });
+
+  /**
+   * The priced rows of the price lists for the other apps of the suite, for example to add a product to a quotation:
+   * `?q=<text>&limit=<1-50>`, both optional. Any role; every role sees every price list.
+   */
+  app.get('/api/suite/catalog', async (req, reply) => {
+    const person = await suitePerson(req, reply);
+    if (!person) return reply;
+    const q = catalogQuery.parse(req.query);
+    return { contract: 1, app: APP_ID, items: catalogItems(ctx.db, person.lang, config.publicUrl ?? '', q.q ?? '', q.limit ?? DEFAULT_LIMIT) };
   });
 
   const demoAnswer = (demo: DemoStatus) => ({ contract: 1, app: APP_ID, demo });

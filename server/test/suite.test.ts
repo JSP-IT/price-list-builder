@@ -239,3 +239,175 @@ describe('suite agenda', () => {
     expect(feed.filter((i) => i.kind === 'agenda')).toEqual((await get(t, `/api/suite/agenda?from=${TODAY}&to=${TODAY}&tz=Europe/Helsinki`, token)).json().items);
   });
 });
+
+describe('suite catalog', () => {
+  const ITEM_ID = /^[A-Za-z0-9_.:-]{1,80}$/;
+  type Item = { id: string; list: { id: string; name: string }; name: string; description: string; unit: string; price: string; currency: string; vatRate: string | null; vatIncluded: boolean; url: string };
+  const items = async (t: TestApp, query: string, token: string, lang?: string) => {
+    const res = await get(t, `/api/suite/catalog${query}`, token, lang);
+    expect(res.statusCode, res.body).toBe(200);
+    return res.json().items as Item[];
+  };
+
+  /** Two lists the way the editor makes them: headings (categories) with rows, one net in SEK and one gross in EUR. */
+  async function setUp() {
+    const t = await makeApp(serverConfig(provider));
+    const editor = await as(t, provider, 'editor');
+    const data = (await editor.get('/api/data')).json() as SharedData;
+    const [general, food, , zero] = data.settings.vatRates.map((v) => v.id) as [string, string, string, string];
+    const row = (id: string, name: string, price: number, vatRateId: string, extra: Partial<PriceList['categories'][0]['rows'][0]> = {}) => ({
+      id, name, description: '', unit: '', price, vatRateId, fromPrice: false, ...extra,
+    });
+    const windows: PriceList = {
+      ...newPriceList({ ...data.settings, language: 'en' }, 'Window cleaning 2027', 'en'),
+      id: 'list-windows',
+      currency: 'SEK',
+      priceEntry: 'net',
+      notes: 'Prices exclude VAT.',
+      categories: [
+        { id: 'c1', name: 'Homes', description: 'Inside and out', rows: [
+          row('row-1', 'Window cleaning, per window', 1250, general, { unit: 'window', description: 'Both sides, frames wiped' }),
+          row('row-2', '   ', 999, general),
+          row('row-3', 'Balcony glazing', 4500, general, { unit: 'm²', fromPrice: true }),
+        ] },
+        { id: 'c2', name: 'Heading only', description: '', rows: [] },
+        { id: 'c3', name: 'Extras', description: '', rows: [row('row-4', 'Coffee for the crew', 0, food, { unit: 'pot' })] },
+      ],
+    };
+    const cleaning: PriceList = {
+      ...newPriceList({ ...data.settings, language: 'en' }, 'cleaning services 2027', 'en'),
+      id: 'list-cleaning',
+      currency: 'EUR',
+      priceEntry: 'gross',
+      categories: [{ id: 'c1', name: 'Offices', description: '', rows: [
+        row('row-42', 'Office cleaning', 4250, general, { unit: 'h', description: 'Weekly, up to 200 m²' }),
+        row('row-43', 'Donation to charity', 1000, zero),
+      ] }],
+    };
+    const empty = { ...newPriceList({ ...data.settings, language: 'en' }, 'Draft', 'en'), id: 'list-draft' };
+    for (const l of [windows, cleaning, empty]) expect((await editor.put(`/api/priceLists/${l.id}`, { data: l, version: 0 })).statusCode).toBe(200);
+    return t;
+  }
+
+  it('checks the bearer token and the role, and answers 404 without single sign-on', () => checkAccess('/api/suite/catalog'));
+
+  it('refuses an invalid limit or a search text over 100 characters', async () => {
+    const t = await makeApp(serverConfig(provider));
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    for (const query of ['?limit=0', '?limit=51', '?limit=-1', '?limit=1.5', '?limit=abc', '?limit=', '?limit=1e1', '?limit=5&limit=6', `?q=${'x'.repeat(101)}`, '?q=a&q=b']) {
+      const res = await get(t, `/api/suite/catalog${query}`, token);
+      expect(res.statusCode, query).toBe(400);
+      expect(res.json().error, query).toBe('validation');
+      expect(res.headers['cache-control']).toBe('no-store');
+    }
+    for (const query of ['', '?limit=1', '?limit=50', `?q=${'x'.repeat(100)}`, '?q=&limit=20']) {
+      expect(await items(t, query, token), query).toEqual([]);
+    }
+  });
+
+  it('maps the priced rows of every price list, sorted by list name and row order, for any role', async () => {
+    const t = await setUp();
+    for (const role of ['viewer', 'editor', 'admin']) {
+      const token = await provider.sign(person(`sub-${role}`, `${role}@example.com`, CLIENT_ID, role));
+      const res = await get(t, '/api/suite/catalog', token);
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const body = res.json();
+      expect(Object.keys(body)).toEqual(['contract', 'app', 'items']);
+      expect(body.contract).toBe(1);
+      expect(body.app).toBe('price-list-builder');
+      expect(body.items).toEqual([
+        {
+          id: 'list-cleaning:row-42',
+          list: { id: 'list-cleaning', name: 'cleaning services 2027' },
+          name: 'Office cleaning',
+          description: 'Weekly, up to 200 m²',
+          unit: 'h',
+          price: '42.50',
+          currency: 'EUR',
+          vatRate: '25.5',
+          vatIncluded: true,
+          url: `${PUBLIC_URL}/#/lists/list-cleaning`,
+        },
+        {
+          id: 'list-cleaning:row-43',
+          list: { id: 'list-cleaning', name: 'cleaning services 2027' },
+          name: 'Donation to charity',
+          description: '',
+          unit: '',
+          price: '10.00',
+          currency: 'EUR',
+          vatRate: '0',
+          vatIncluded: true,
+          url: `${PUBLIC_URL}/#/lists/list-cleaning`,
+        },
+        // Net prices in SEK; the empty row and the heading without rows are left out, a price of 0 is a price.
+        expect.objectContaining({ id: 'list-windows:row-1', name: 'Window cleaning, per window', description: 'Both sides, frames wiped', unit: 'window', price: '12.50', currency: 'SEK', vatRate: '25.5', vatIncluded: false }),
+        expect.objectContaining({ id: 'list-windows:row-3', name: 'Balcony glazing', unit: 'm²', price: '45.00', vatIncluded: false }),
+        expect.objectContaining({ id: 'list-windows:row-4', name: 'Coffee for the crew', price: '0.00', vatRate: '13.5', url: `${PUBLIC_URL}/#/lists/list-windows` }),
+      ]);
+      for (const item of body.items as Item[]) {
+        expect(item.id).toMatch(ITEM_ID);
+        expect(item.price).toMatch(/^\d+\.\d{1,4}$/);
+        expect(item.vatRate).toMatch(/^\d+(\.\d+)?$/);
+      }
+    }
+  });
+
+  it('searches names and descriptions without regard to case, and keeps to the limit', async () => {
+    const t = await setUp();
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    const ids = async (query: string) => (await items(t, query, token)).map((i) => i.id);
+    expect(await ids('?q=CLEANING')).toEqual(['list-cleaning:row-42', 'list-windows:row-1']);
+    expect(await ids('?q=frames%20WIPED')).toEqual(['list-windows:row-1']);
+    expect(await ids(`?q=${encodeURIComponent('  200 m² ')}`)).toEqual(['list-cleaning:row-42']);
+    // The list's name, its headings and notes are not items and are not searched.
+    expect(await ids('?q=2027')).toEqual([]);
+    expect(await ids('?q=Homes')).toEqual([]);
+    expect(await ids('?q=nothing%20like%20this')).toEqual([]);
+    expect(await ids('?q=%20%20')).toHaveLength(5);
+    expect(await ids('?limit=3')).toEqual(['list-cleaning:row-42', 'list-cleaning:row-43', 'list-windows:row-1']);
+    expect(await ids('?q=o&limit=1')).toEqual(['list-cleaning:row-42']);
+  });
+
+  it('gives at most 50 items, 20 by default, with ids the contract allows also for long ids', async () => {
+    const t = await setUp();
+    const editor = await as(t, provider, 'editor');
+    const data = (await editor.get('/api/data')).json() as SharedData;
+    const long = { ...list(data.settings, 'A'.repeat(10), 0), id: 'L'.repeat(64) };
+    long.categories = [{ id: 'cat', name: '', description: '', rows: Array.from({ length: 60 }, (_, i) => ({ id: `${'r'.repeat(60)}${String(i).padStart(4, '0')}`, name: `Item ${i}`, description: '', unit: '', price: i, vatRateId: data.settings.defaultVatRateId, fromPrice: false })) }];
+    expect((await editor.put(`/api/priceLists/${long.id}`, { data: long, version: 0 })).statusCode).toBe(200);
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    expect(await items(t, '', token)).toHaveLength(20);
+    const all = await items(t, '?limit=50', token);
+    expect(all).toHaveLength(50);
+    expect(all.map((i) => i.name)).toEqual(Array.from({ length: 50 }, (_, i) => `Item ${i}`));
+    expect(all[1]!.price).toBe('0.01');
+    for (const i of all) expect(i.id).toMatch(ITEM_ID);
+    expect(new Set(all.map((i) => i.id)).size).toBe(50);
+    // Stable: the same id every time.
+    expect((await items(t, '?limit=50', token)).map((i) => i.id)).toEqual(all.map((i) => i.id));
+  });
+
+  it('includes the example data, and names an unnamed list by its heading or in the asked language', async () => {
+    const t = await makeApp(serverConfig(provider), new Date(`${TODAY}T11:00:00`));
+    const admin = await provider.sign(person('sub-a', 'a@example.com', CLIENT_ID, 'admin'));
+    expect((await t.app.inject({ method: 'POST', url: '/api/suite/demo?tz=Europe/Helsinki', headers: { authorization: `Bearer ${admin}`, 'accept-language': 'en' } })).statusCode).toBe(200);
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    const demo = await items(t, '?q=office%20cleaning&limit=50', token);
+    expect(demo.length).toBeGreaterThan(0);
+    expect(demo.find((i) => i.list.name === 'Office cleaning for businesses')).toMatchObject({ currency: 'EUR', vatIncluded: false, vatRate: '25.5' });
+    const names = (await items(t, '?limit=50', token)).map((i) => i.list.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true })));
+
+    const insert = t.db.prepare("INSERT INTO records (kind, id, data, version, created_at, updated_at) VALUES ('priceLists', ?, ?, 1, ?, ?)");
+    const editor = await as(t, provider, 'editor');
+    const data = (await editor.get('/api/data')).json() as SharedData;
+    const at = new Date().toISOString();
+    insert.run('titled', JSON.stringify({ ...list(data.settings, ''), id: 'titled', title: 'Heading only' }), at, at);
+    insert.run('nameless', JSON.stringify({ ...list(data.settings, ''), id: 'nameless' }), at, at);
+    const named = async (lang: string) => (await items(t, '?q=Row%200&limit=50', token, lang)).map((i) => i.list.name);
+    expect(await named('en')).toEqual(['(no name)', 'Heading only']);
+    expect(await named('fi')).toEqual(['(nimetön)', 'Heading only']);
+  });
+});
