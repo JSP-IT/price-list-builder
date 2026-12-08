@@ -12,9 +12,10 @@ We aim to acknowledge reports within 5 business days and will agree on a fix and
 
 | Version | Supported |
 | --- | --- |
-| 0.3.x | Yes |
-| 0.2.x | No (update to 0.3) |
-| 0.1.x | No (update to 0.3; local mode is unchanged) |
+| 0.4.x | Yes |
+| 0.3.x | No (update to 0.4) |
+| 0.2.x | No (update to 0.4) |
+| 0.1.x | No (update to 0.4; local mode is unchanged) |
 
 ## Scope
 

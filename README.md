@@ -90,7 +90,7 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.3
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.4
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
@@ -98,7 +98,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.3.0.zip` from the
+**From a release:** download `price-list-builder-v0.4.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -237,7 +237,7 @@ Then run the image with the settings and a volume for the database, behind a rev
 ```yaml
 services:
   price-list-builder:
-    image: ghcr.io/jsp-it/price-list-builder:0.3
+    image: ghcr.io/jsp-it/price-list-builder:0.4
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
