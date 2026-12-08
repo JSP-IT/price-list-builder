@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+### Added
+
+- Dark theme: follows the device's light or dark setting. Only the editor turns dark: the price list document itself (the preview pages and the PDF, with the company's colours and logo) stays as it is, and printing stays light.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
@@ -110,7 +116,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.3.0...v0.4.0

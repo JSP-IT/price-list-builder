@@ -62,6 +62,7 @@ The application runs in one of two modes:
 - **CSV export** for spreadsheets and **JSON backups** of all data.
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
+- **Light and dark theme** that follows the device's setting; the price list document always keeps its own colours.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
   two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
   a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations),
@@ -101,7 +102,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.5.0.zip` from the
+**From a release:** download `price-list-builder-v0.5.1.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
