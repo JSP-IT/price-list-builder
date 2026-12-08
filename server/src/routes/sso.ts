@@ -1,5 +1,6 @@
 // Single sign-on and the JSP-IT Business Suite endpoints (integration contract version 1): summary, feed, agenda,
-// demo data and the catalog of priced rows for the other apps.
+// demo data, the catalog of priced rows for the other apps, and the export and import that move the data to another
+// installation.
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -14,6 +15,7 @@ import { daysBetween, isTimeZone, localDate, serverTimeZone } from '../services/
 import { catalogItems, DEFAULT_LIMIT, MAX_LIMIT, MAX_QUERY_LENGTH } from '../services/catalog.ts';
 import { addDemo, demoStatus, removeDemo, type DemoStatus } from '../services/demo.ts';
 import { MAX_AGENDA_DAYS, suiteAgendaItems, suiteFeedItems, suiteSummaryItems } from '../services/suite.ts';
+import { blockingCounts, EXPORT_FORMAT, EXPORT_FORMAT_VERSION, exportDocument, ImportError, importDocument, importedFrom, readImport } from '../services/suite-export.ts';
 import { isIsoDate, type Language } from '../shared.ts';
 
 /**
@@ -47,6 +49,9 @@ export const catalogQuery = z.object({
 
 /** Query of adding demo data: the IANA time zone of "today", optional. */
 export const demoQuery = z.object({ tz: tzParam.optional() });
+
+/** The largest import request: the export document of a full installation with room to spare. */
+export const IMPORT_BODY_LIMIT = 64 * 1024 * 1024;
 
 function sameString(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -238,5 +243,53 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
       removeDemo(ctx.db, person.userId, ctx.now());
       return demoAnswer(demoStatus(ctx.db));
     });
+  });
+
+  // Moving to another JSP-IT Business Suite installation: all own data out, and into an empty app. Administrators
+  // only. The person is checked before the (possibly large) body of an import is read.
+  const admins = new WeakMap<FastifyRequest, { userId: number; lang: Language }>();
+  const adminFirst = async (req: FastifyRequest, reply: FastifyReply) => {
+    const person = await suitePerson(req, reply);
+    if (!person) return reply;
+    if (person.role !== 'admin') {
+      reply.status(403).send({ error: 'forbidden', message: 'Only an administrator can export or import the data' });
+      return reply;
+    }
+    admins.set(req, person);
+  };
+
+  /** The export document: every own record (no demo data) and every user, as JSON. */
+  app.get('/api/suite/export', { onRequest: adminFirst }, async (req) => {
+    const { lang } = admins.get(req)!;
+    return exportDocument(ctx.db, ctx.now(), () => ctx.records.ensureDefaults(lang));
+  });
+
+  /** Whether the app is empty enough for an import, and the export it was imported from last. */
+  app.get('/api/suite/import', { onRequest: adminFirst }, async () => {
+    const blocking = blockingCounts(ctx.db);
+    return {
+      contract: 1,
+      app: APP_ID,
+      empty: Object.keys(blocking).length === 0,
+      blocking,
+      demo: demoStatus(ctx.db).present,
+      accepts: [{ format: EXPORT_FORMAT, formatVersions: [EXPORT_FORMAT_VERSION] }],
+      importedFrom: importedFrom(ctx.db),
+    };
+  });
+
+  /** Imports an export document into an empty app, all or nothing. */
+  app.post('/api/suite/import', { onRequest: adminFirst, bodyLimit: IMPORT_BODY_LIMIT }, async (req, reply) => {
+    const person = admins.get(req)!;
+    try {
+      // Refused early when not empty, then everything is checked before anything is written.
+      const blocking = blockingCounts(ctx.db);
+      if (Object.keys(blocking).length) throw new ImportError(409, { error: 'not_empty', blocking });
+      const request = await readImport(req.body);
+      return importDocument(ctx.db, request, person.userId, ctx.now());
+    } catch (err) {
+      if (err instanceof ImportError) return reply.status(err.status).send(err.body);
+      throw err;
+    }
   });
 }
