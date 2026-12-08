@@ -156,7 +156,7 @@ describe('suite feed', () => {
 
     // Finnish, and the day in another time zone: 08:15 in Helsinki is 01:15 in New York.
     const fi = (await get(t, `/api/suite/feed?date=${TODAY}&tz=America/New_York`, token, 'fi')).json();
-    expect(fi.items[0]).toMatchObject({ time: '2026-12-07T01:15:00-05:00', title: 'Hinnasto luotu: Carpet cleaning', detail: 'Luoja: Test sub-editor' });
+    expect(fi.items[0]).toMatchObject({ time: '2026-12-07T01:15:00-05:00', title: 'Hinnasto luotu: Carpet cleaning', detail: 'Loi Test sub-editor' });
     // Yesterday: the two lists created then; without a date, today in the server's time zone.
     const yesterday = (await get(t, '/api/suite/feed?date=2026-12-06&tz=Europe/Helsinki', token)).json();
     expect(yesterday.items.map((i: { id: string }) => i.id).sort()).toEqual([`list:${old.id}:created`, `list:${untouched.id}:created`].sort());
