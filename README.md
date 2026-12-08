@@ -4,6 +4,8 @@
 [![Release](https://img.shields.io/github/v/release/JSP-IT/price-list-builder)](https://github.com/JSP-IT/price-list-builder/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+> **Part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: nine JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Price List Builder also works on its own, as described below.
+
 Create **professional price lists** for your products and services in the browser. Organise rows into
 **categories**, enter prices **including or excluding VAT** with your own **VAT rates**, add your **company details
 and logo**, pick or design a **template**, and watch the **live preview** while you type. When it looks right,
