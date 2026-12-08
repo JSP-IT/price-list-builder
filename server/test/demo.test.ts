@@ -180,7 +180,7 @@ describe('suite demo data', () => {
     expect(data.priceLists.map((l) => l.name)).toEqual(expect.arrayContaining(['Siivouspalvelut 2027', 'Toimistosiivous yrityksille', 'Muuttosiivouspaketit']));
     expect(data.templates.map((x) => x.name)).toContain('Kampanjat');
     const feed = (await call(t, 'GET', `/api/suite/feed?date=${TODAY}&tz=Europe/Helsinki`, admin, 'fi')).json().items as { title: string; detail: string }[];
-    expect(feed[0]).toMatchObject({ title: 'Hinnasto luotu: Ikkunanpesukampanja kevät 2027', detail: 'Luoja: Test sub-admin' });
+    expect(feed[0]).toMatchObject({ title: 'Hinnasto luotu: Ikkunanpesukampanja kevät 2027', detail: 'Loi Test sub-admin' });
   });
 
   it('replaces earlier demo data when added again', async () => {

@@ -76,8 +76,8 @@ const feedLabels: Record<Language, Record<'created' | 'changed' | 'createdBy' | 
   fi: {
     created: 'Hinnasto luotu: {name}',
     changed: 'Hinnasto muutettu: {name}',
-    createdBy: 'Luoja: {name}',
-    changedBy: 'Muuttaja: {name}',
+    createdBy: 'Loi {name}',
+    changedBy: 'Muutti {name}',
     unnamed: '(nimetön)',
   },
 };
