@@ -26,7 +26,7 @@ export function serverConfig(provider: FakeProvider, extra: Record<string, strin
       NODE_ENV: 'test',
       OIDC_ISSUER: provider.issuer,
       OIDC_CLIENT_SECRET: 'test-secret',
-      OIDC_PROVIDER_NAME: 'JSP Business Suite',
+      OIDC_PROVIDER_NAME: 'JSP-IT Business Suite',
       PUBLIC_URL,
       SUITE_URL,
       ...extra,

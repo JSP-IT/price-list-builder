@@ -15,7 +15,7 @@ The application runs in one of two modes:
 - **Local mode** (the default): there is **no server, no account and no external service**. The application is a
   static web page, and your data is stored only in your own browser (IndexedDB) on your device.
 - **Server mode** (optional, switched on by configuration): people sign in with single sign-on (OpenID Connect, for
-  example Keycloak in [JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite)), and the price lists,
+  example Keycloak in [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)), and the price lists,
   templates, company details and settings are stored on your server and shared by everyone in the organisation, with
   viewer, editor and administrator roles. See [Server mode](#server-mode).
 
@@ -61,7 +61,7 @@ The application runs in one of two modes:
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
-  two people change the same price list, numbers and the day's activity for the JSP Business Suite dashboard, and
+  two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard, and
   removable example data for trying the suite.
 
 ## Screenshots
@@ -211,7 +211,7 @@ The sample company, names and contact details are invented.
 ## Server mode
 
 In server mode the same application works like the other server apps of
-[JSP Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
+[JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
 sign-on, and the price lists, templates, company details, logo and business settings are stored on the server in
 SQLite and shared by everyone who may use the app. The container image does both: without `OIDC_ISSUER` it runs in
 local mode exactly as before, with `OIDC_ISSUER` it runs in server mode.
@@ -222,7 +222,7 @@ means local mode. The release archives therefore keep working on any static host
 
 ### Running it
 
-In JSP Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
+In JSP-IT Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
 To run it yourself, register the app at your OpenID Connect provider (Keycloak, Microsoft Entra ID or any standard
 provider) as a confidential client with:
 
@@ -281,8 +281,8 @@ All settings are environment variables. None is needed in local mode.
 | `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary and feed are built from it. |
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
-| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP Business Suite`. |
-| `SUITE_URL` | – | Address of the JSP Business Suite dashboard, linked from the app's header. |
+| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP-IT Business Suite`. |
+| `SUITE_URL` | – | Address of the JSP-IT Business Suite dashboard, linked from the app's header. |
 | `DATABASE_PATH` | `/data/price-list-builder.db` | The SQLite database, created on first start. Not used in local mode. |
 | `COOKIE_SECURE` | `true` in the image | Mark the session cookie `Secure`. Set to `false` only when people use the app over plain HTTP on another address than `localhost`. |
 | `SESSION_IDLE_MINUTES` | `480` | Sign out after this much inactivity. |
@@ -331,7 +331,7 @@ session has ended), the change stays visible with an explanation, and the app tr
   `docker compose exec price-list-builder node -e "new (require('node:sqlite').DatabaseSync)('/data/price-list-builder.db').exec(\"VACUUM INTO '/data/backup.db'\")"`.
   To restore, stop the app and replace the database file (remove the `-wal` and `-shm` files next to it).
 
-### JSP Business Suite dashboard
+### JSP-IT Business Suite dashboard
 
 - `GET /api/suite/summary` gives the dashboard the number of price lists, the number changed in the last 30 days
   and the number without any rows (a warning when there are some), each linking to the price lists.

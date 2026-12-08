@@ -1,4 +1,4 @@
-// Calendar dates and instants in time zones, for the JSP Business Suite summary, feed, agenda and demo data.
+// Calendar dates and instants in time zones, for the JSP-IT Business Suite summary, feed, agenda and demo data.
 
 /** Local calendar date (server time zone, set with TZ) as YYYY-MM-DD. */
 export function localDate(d: Date): string {

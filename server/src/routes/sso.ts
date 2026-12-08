@@ -1,4 +1,4 @@
-// Single sign-on and the JSP Business Suite endpoints (integration contract version 1): summary, feed, agenda and
+// Single sign-on and the JSP-IT Business Suite endpoints (integration contract version 1): summary, feed, agenda and
 // demo data.
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -107,7 +107,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
   });
 
   /**
-   * The person behind a JSP Business Suite request, from the provider's bearer access token: linked like at sign-in,
+   * The person behind a JSP-IT Business Suite request, from the provider's bearer access token: linked like at sign-in,
    * with the role from the token. Answers 401, 403 or 503 itself and then returns null.
    */
   const suitePerson = async (req: FastifyRequest, reply: FastifyReply): Promise<{ lang: Language; userId: number; role: Role } | null> => {
@@ -139,7 +139,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     return { lang: pickLang(req.headers['accept-language']), userId: link.userId, role };
   };
 
-  /** Numbers for the JSP Business Suite dashboard, for a bearer access token of the provider. */
+  /** Numbers for the JSP-IT Business Suite dashboard, for a bearer access token of the provider. */
   app.get('/api/suite/summary', async (req, reply) => {
     const person = await suitePerson(req, reply);
     if (!person) return reply;

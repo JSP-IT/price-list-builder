@@ -22,7 +22,7 @@ export interface Config {
   publicUrl: string | null;
   /** Single sign-on (OpenID Connect); null when OIDC_ISSUER is not set, which means local mode. */
   oidc: OidcConfig | null;
-  /** Address of the JSP Business Suite dashboard, linked from the app; null hides the link. */
+  /** Address of the JSP-IT Business Suite dashboard, linked from the app; null hides the link. */
   suiteUrl: string | null;
 }
 
@@ -87,7 +87,7 @@ function secret(env: NodeJS.ProcessEnv, name: string, errors: string[]): string 
   }
 }
 
-/** Single sign-on settings of the JSP Business Suite integration contract (version 1). */
+/** Single sign-on settings of the JSP-IT Business Suite integration contract (version 1). */
 function loadSso(env: NodeJS.ProcessEnv, errors: string[]): Pick<Config, 'publicUrl' | 'oidc' | 'suiteUrl'> {
   const publicUrl = baseUrl('PUBLIC_URL', env.PUBLIC_URL, errors);
   const suiteUrl = baseUrl('SUITE_URL', env.SUITE_URL, errors);

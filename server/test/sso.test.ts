@@ -122,7 +122,7 @@ describe('single sign-on', () => {
     const status = (await client.get('/api/auth/status')).json();
     expect(status).toEqual({
       user: { email: 'new.person@example.com', name: 'Test sub-new', role: 'editor' },
-      sso: { providerName: 'JSP Business Suite' },
+      sso: { providerName: 'JSP-IT Business Suite' },
       suiteUrl: SUITE_URL,
       ssoAuto: false,
       signedOut: false,
@@ -274,7 +274,7 @@ describe('configuration and modes', () => {
   it('tells the client about server mode', async () => {
     const t = await makeApp(serverConfig(provider));
     const res = await t.app.inject({ method: 'GET', url: '/api/config' });
-    expect(res.json()).toEqual({ mode: 'server', providerName: 'JSP Business Suite', suiteUrl: SUITE_URL });
+    expect(res.json()).toEqual({ mode: 'server', providerName: 'JSP-IT Business Suite', suiteUrl: SUITE_URL });
     expect(res.headers['cache-control']).toBe('no-store');
     const plain = await makeApp(serverConfig(provider, { OIDC_PROVIDER_NAME: '', SUITE_URL: '' }));
     expect((await plain.app.inject({ method: 'GET', url: '/api/config' })).json()).toEqual({ mode: 'server' });
