@@ -1,6 +1,7 @@
 // The catalog for the other apps of JSP-IT Business Suite (GET /api/suite/catalog, integration contract version 1):
 // the priced rows of the price lists, so that for example Quotation Calculator can add a product with its price to a
-// quotation. Every role may open every price list, so the catalog is the same for everyone with access.
+// quotation. Every role may open every price list, so the catalog is the same for everyone with access. The same
+// endpoint looks up items by their ids, so that such an app can tell when a price has changed since it took the item.
 //
 // How the app's model maps to a catalog item:
 // - A price list has categories (the headings of the document), each with rows. Only rows are items: categories,
@@ -35,6 +36,12 @@ export const MAX_QUERY_LENGTH = 100;
 export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
 
+/** At most this many item ids can be looked up at once (`ids`), the most items of one answer. */
+export const MAX_IDS = MAX_LIMIT;
+
+/** An item id as the contract defines it. */
+export const ITEM_ID = /^[A-Za-z0-9_.:-]{1,80}$/;
+
 const unnamed: Record<Language, string> = { en: '(no name)', fi: '(nimetön)' };
 
 /** Cents as a decimal string with a dot: 4250 is "42.50". */
@@ -57,9 +64,11 @@ export function catalogItemId(listId: string, rowId: string): string {
 
 /**
  * The priced rows of all price lists whose name or description contains `query` (case-insensitive; empty: all),
- * sorted by the price list's name and then by the row's place in the list, at most `limit` items.
+ * sorted by the price list's name and then by the row's place in the list, at most `limit` items. With `ids`, only the
+ * items with those ids: a caller that added items earlier, such as a quotation's rows, looks up their current prices.
+ * An id that no longer exists (the row or the list was removed, or the row lost its name) is simply not in the answer.
  */
-export function catalogItems(db: Db, lang: Language, publicUrl: string, query: string, limit: number): CatalogItem[] {
+export function catalogItems(db: Db, lang: Language, publicUrl: string, query: string, limit: number, ids?: ReadonlySet<string>): CatalogItem[] {
   const settings = db.prepare("SELECT data FROM records WHERE kind = 'settings' AND id = 'default'").get() as { data: string } | undefined;
   const vatRates = new Map((settings ? (JSON.parse(settings.data) as SharedSettings).vatRates : []).map((v) => [v.id, v.basisPoints]));
   const needle = query.trim().toLocaleLowerCase();
@@ -87,9 +96,11 @@ export function catalogItems(db: Db, lang: Language, publicUrl: string, query: s
         if (!name) continue;
         const description = r.description.trim();
         if (!matches(name) && !matches(description)) continue;
+        const id = catalogItemId(list.id, r.id);
+        if (ids && !ids.has(id)) continue;
         const basisPoints = vatRates.get(r.vatRateId);
         items.push({
-          id: catalogItemId(list.id, r.id),
+          id,
           list: { id: list.id, name: entry.name },
           name,
           description,

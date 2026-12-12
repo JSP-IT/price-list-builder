@@ -389,6 +389,58 @@ describe('suite catalog', () => {
     expect((await items(t, '?limit=50', token)).map((i) => i.id)).toEqual(all.map((i) => i.id));
   });
 
+  it('looks up items by id, with their current prices, and leaves out ids that no longer exist', async () => {
+    const t = await setUp();
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    const ids = async (query: string) => (await items(t, query, token)).map((i) => i.id);
+    // In the catalog's order, whatever the order asked; unknown and empty rows are simply not there.
+    expect(await ids('?ids=list-windows:row-3,list-cleaning:row-42,list-windows:row-2,list-gone:row-1')).toEqual(['list-cleaning:row-42', 'list-windows:row-3']);
+    expect(await ids('?ids=list-windows:row-1,list-windows:row-1')).toEqual(['list-windows:row-1']);
+    // The search text still applies, and so does a limit given with the ids.
+    expect(await ids('?ids=list-cleaning:row-42,list-windows:row-1&q=window')).toEqual(['list-windows:row-1']);
+    expect(await ids('?ids=list-cleaning:row-42,list-windows:row-1&limit=1')).toEqual(['list-cleaning:row-42']);
+
+    // The price changes in the editor: the lookup gives the new price.
+    const editor = await as(t, provider, 'editor');
+    const data = (await editor.get('/api/data')).json() as SharedData;
+    const cleaning = data.priceLists.find((l) => l.id === 'list-cleaning')!;
+    const row = cleaning.categories[0]!.rows[0]!;
+    const changed = { ...cleaning, categories: [{ ...cleaning.categories[0]!, rows: [{ ...row, price: 4500 }, ...cleaning.categories[0]!.rows.slice(1)] }] };
+    const version = (t.db.prepare("SELECT version FROM records WHERE kind = 'priceLists' AND id = 'list-cleaning'").get() as { version: number }).version;
+    expect((await editor.put('/api/priceLists/list-cleaning', { data: changed, version })).statusCode).toBe(200);
+    expect(await items(t, '?ids=list-cleaning:row-42', token)).toEqual([expect.objectContaining({ id: 'list-cleaning:row-42', price: '45.00', vatIncluded: true })]);
+  });
+
+  it('looks up at most 50 ids, 50 items by default, and long (hashed) ids too', async () => {
+    const t = await setUp();
+    const editor = await as(t, provider, 'editor');
+    const data = (await editor.get('/api/data')).json() as SharedData;
+    const long = { ...list(data.settings, 'Long', 0), id: 'L'.repeat(64) };
+    long.categories = [{ id: 'cat', name: '', description: '', rows: Array.from({ length: 60 }, (_, i) => ({ id: `${'r'.repeat(60)}${String(i).padStart(4, '0')}`, name: `Item ${i}`, description: '', unit: '', price: i, vatRateId: data.settings.defaultVatRateId, fromPrice: false })) }];
+    expect((await editor.put(`/api/priceLists/${long.id}`, { data: long, version: 0 })).statusCode).toBe(200);
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    const all = await items(t, '?limit=50', token);
+    const asked = all.slice(0, 50).map((i) => i.id);
+    expect(asked.some((id) => id.startsWith('item-'))).toBe(true);
+    expect((await items(t, `?ids=${asked.join(',')}`, token)).map((i) => i.id)).toEqual(asked);
+    expect((await items(t, `?ids=${asked.slice(0, 3).join(',')}`, token)).map((i) => i.id)).toEqual(asked.slice(0, 3));
+  });
+
+  it('refuses ids that are not item ids, too many ids, and an empty list', async () => {
+    const t = await makeApp(serverConfig(provider));
+    const token = await provider.sign(person('sub-v', 'v@example.com', CLIENT_ID, 'viewer'));
+    const many = Array.from({ length: 51 }, (_, i) => `list:row-${i}`).join(',');
+    for (const query of ['?ids=', '?ids=a,,b', '?ids=a%20b', `?ids=${'x'.repeat(81)}`, `?ids=${many}`, '?ids=a&ids=b', '?ids=a/b']) {
+      const res = await get(t, `/api/suite/catalog${query}`, token);
+      expect(res.statusCode, query).toBe(400);
+      expect(res.json().error, query).toBe('validation');
+    }
+    const fifty = Array.from({ length: 50 }, (_, i) => `list:row-${i}`).join(',');
+    for (const query of ['?ids=a', `?ids=${fifty}`, '?ids=list-1:row_2.x']) {
+      expect(await items(t, query, token), query).toEqual([]);
+    }
+  });
+
   it('includes the example data, and names an unnamed list by its heading or in the asked language', async () => {
     const t = await makeApp(serverConfig(provider), new Date(`${TODAY}T11:00:00`));
     const admin = await provider.sign(person('sub-a', 'a@example.com', CLIENT_ID, 'admin'));

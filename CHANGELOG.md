@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
+### Added
+
+- The suite catalog looks up items by id: `GET /api/suite/catalog?ids=<id>,<id>` (1 to 50 item ids) gives only those items, with their current prices, so that another app can tell when a price has changed since it took the item. Quotation Calculator 0.8.0 uses it to show a hint on quotation rows added from a price list. An id that no longer exists is missing from the answer; with `ids`, the limit is 50 unless given. Ids that are not item ids, more than 50 ids or an empty list answer 400.
+
 ## [0.5.1] - 2026-12-08
 
 ### Added
