@@ -12,7 +12,7 @@ import { pickLang, SSO_ERROR_CSS, ssoErrorPage, type SsoError } from '../auth/me
 import { OidcUnavailableError, roleFromToken, safeNext, type Identity } from '../auth/oidc.ts';
 import { createSession, ROLES, SESSION_COOKIE, type Role } from '../auth/sessions.ts';
 import { daysBetween, isTimeZone, localDate, serverTimeZone } from '../services/dates.ts';
-import { catalogItems, DEFAULT_LIMIT, MAX_LIMIT, MAX_QUERY_LENGTH } from '../services/catalog.ts';
+import { catalogItems, DEFAULT_LIMIT, ITEM_ID, MAX_IDS, MAX_LIMIT, MAX_QUERY_LENGTH } from '../services/catalog.ts';
 import { addDemo, demoStatus, removeDemo, type DemoStatus } from '../services/demo.ts';
 import { MAX_AGENDA_DAYS, suiteAgendaItems, suiteFeedItems, suiteSummaryItems } from '../services/suite.ts';
 import { blockingCounts, EXPORT_FORMAT, EXPORT_FORMAT_VERSION, exportDocument, ImportError, importDocument, importedFrom, readImport } from '../services/suite-export.ts';
@@ -36,7 +36,7 @@ export const agendaQuery = z
   .refine((q) => q.to >= q.from, { message: 'to must not be before from', path: ['to'] })
   .refine((q) => daysBetween(q.from, q.to) < MAX_AGENDA_DAYS, { message: `At most ${MAX_AGENDA_DAYS} days`, path: ['to'] });
 
-/** Query of the catalog: the search text and the number of items, both optional. */
+/** Query of the catalog: the search text, the number of items and the ids of the items to look up, all optional. */
 export const catalogQuery = z.object({
   q: z.string().max(MAX_QUERY_LENGTH).optional(),
   limit: z
@@ -44,6 +44,13 @@ export const catalogQuery = z.object({
     .regex(/^\d{1,3}$/, 'Expected a whole number')
     .transform(Number)
     .refine((n) => n >= 1 && n <= MAX_LIMIT, `Expected 1 to ${MAX_LIMIT}`)
+    .optional(),
+  ids: z
+    .string()
+    .max(MAX_IDS * 81)
+    .transform((s) => s.split(','))
+    .refine((ids) => ids.length <= MAX_IDS, `At most ${MAX_IDS} ids`)
+    .refine((ids) => ids.every((id) => ITEM_ID.test(id)), 'Expected item ids separated by commas')
     .optional(),
 });
 
@@ -187,13 +194,17 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
 
   /**
    * The priced rows of the price lists for the other apps of the suite, for example to add a product to a quotation:
-   * `?q=<text>&limit=<1-50>`, both optional. Any role; every role sees every price list.
+   * `?q=<text>&limit=<1-50>`, both optional. `?ids=<id>,<id>` looks up items by id instead, for example to tell a
+   * quotation that a price has changed since; the limit is then 50 unless given. Any role; every role sees every price
+   * list.
    */
   app.get('/api/suite/catalog', async (req, reply) => {
     const person = await suitePerson(req, reply);
     if (!person) return reply;
     const q = catalogQuery.parse(req.query);
-    return { contract: 1, app: APP_ID, items: catalogItems(ctx.db, person.lang, config.publicUrl ?? '', q.q ?? '', q.limit ?? DEFAULT_LIMIT) };
+    const ids = q.ids ? new Set(q.ids) : undefined;
+    const limit = q.limit ?? (ids ? MAX_LIMIT : DEFAULT_LIMIT);
+    return { contract: 1, app: APP_ID, items: catalogItems(ctx.db, person.lang, config.publicUrl ?? '', q.q ?? '', limit, ids) };
   });
 
   const demoAnswer = (demo: DemoStatus) => ({ contract: 1, app: APP_ID, demo });
