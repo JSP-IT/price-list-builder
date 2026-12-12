@@ -65,7 +65,8 @@ The application runs in one of two modes:
 - **Light and dark theme** that follows the device's setting; the price list document always keeps its own colours.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
   two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
-  a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations),
+  a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations and tells
+  when a price has changed since),
   removable example data for trying the suite, and the suite's export and import for moving the data to another
   installation.
 
@@ -94,7 +95,7 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.5
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.6
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
@@ -102,7 +103,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.5.1.zip` from the
+**From a release:** download `price-list-builder-v0.6.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -241,7 +242,7 @@ Then run the image with the settings and a volume for the database, behind a rev
 ```yaml
 services:
   price-list-builder:
-    image: ghcr.io/jsp-it/price-list-builder:0.5
+    image: ghcr.io/jsp-it/price-list-builder:0.6
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -349,7 +350,8 @@ session has ended), the change stays visible with an explanation, and the app tr
   `{"contract": 1, "app": "price-list-builder", "from": ..., "to": ..., "items": []}`. `from` and `to` are
   required; a missing or invalid value, `to` before `from` or more than 92 days answers 400.
 - `GET /api/suite/catalog?q=<text>&limit=<n>` gives the suite's other apps the priced rows of the price lists, for
-  example for Quotation Calculator's "Add from price list". See [Catalog for other apps](#catalog-for-other-apps).
+  example for Quotation Calculator's "Add from price list", and `?ids=<id>,<id>` looks up rows by id. See
+  [Catalog for other apps](#catalog-for-other-apps).
 - `GET`, `POST` and `DELETE /api/suite/demo` show, add and remove the suite's example data. `GET` needs a role in
   the app, `POST` and `DELETE` the `admin` role. All three answer
   `{"contract": 1, "app": "price-list-builder", "demo": {"present": true, "items": 21}}` with the number of demo
@@ -372,8 +374,12 @@ gets the same items.
 - `q` (optional, at most 100 characters): only rows whose name or description contains the text, ignoring case
   and the spaces around it. Price lists have no product codes. Empty or missing: all rows.
 - `limit` (optional, a whole number 1–50, default 20): the most items in the answer.
-- Anything else in `q` or `limit` (too long, `0`, `51`, `1.5`, `abc`, an empty `limit`, a repeated parameter)
-  answers 400 with `"error": "validation"`.
+- `ids` (optional, 1–50 item ids separated by commas): only the items with these ids, to look up items taken
+  earlier by id. Quotation Calculator does this to tell when the price of a row added from a price list has changed
+  since. An id that no longer exists (the row or the list was removed, or the row lost its name) is simply missing
+  from the answer. With `ids`, `limit` is 50 unless given, and `q` still applies.
+- Anything else in `q`, `limit` or `ids` (too long, `0`, `51`, `1.5`, `abc`, an empty `limit` or `ids`, an id that
+  is not an item id, more than 50 ids, a repeated parameter) answers 400 with `"error": "validation"`.
 - The items are sorted by the price list's name (alphabetically, in the language of `Accept-Language`, then by the
   list's id) and then by the row's place in the list: the categories in order, the rows of each in order. The
   example data of the suite is included like any other price list.
