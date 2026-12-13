@@ -110,7 +110,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
       req.log.info({ error: params.get('error') }, 'single sign-on refused by the provider');
       return errorPage(req, reply, 400, 'failed', cookies);
     }
-    let result: { identity: Identity; idToken: string };
+    let result: Awaited<ReturnType<typeof ctx.oidc.finish>>;
     try {
       result = await ctx.oidc.finish(query, pending);
     } catch (err) {
@@ -124,6 +124,8 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
       return errorPage(req, reply, 403, link.reason, cookies);
     }
     const token = createSession(ctx.db, link.userId, policy, ctx.now(), result.idToken);
+    // Kept in the session (sealed) for calls to the suite's dashboard (SUITE_URL); never sent to the browser.
+    ctx.tokens?.keep(token, result.tokens);
     // The browser sends the SameSite=Strict session cookie from the next same-site request on, which is the web
     // client's first API call after this redirect.
     cookies.push(sessionCookie(token, config, config.sessionMaxHours * 3600));

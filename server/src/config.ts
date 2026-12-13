@@ -25,6 +25,12 @@ export interface Config {
   oidc: OidcConfig | null;
   /** Address of the JSP-IT Business Suite dashboard, linked from the app; null hides the link. */
   suiteUrl: string | null;
+  /**
+   * Address of the dashboard for calls from this server (the suite bar: the bell's count of unread notifications and
+   * the administrators' messages): SUITE_INTERNAL_URL, else SUITE_URL. Null without SUITE_URL or without single
+   * sign-on: there is no bar then.
+   */
+  suiteInternalUrl: string | null;
 }
 
 export interface OidcConfig {
@@ -107,17 +113,20 @@ function secret(env: NodeJS.ProcessEnv, name: string, errors: string[]): string 
 }
 
 /** Single sign-on settings of the JSP-IT Business Suite integration contract (version 1). */
-function loadSso(env: NodeJS.ProcessEnv, errors: string[]): Pick<Config, 'publicUrl' | 'oidc' | 'suiteUrl'> {
+function loadSso(env: NodeJS.ProcessEnv, errors: string[]): Pick<Config, 'publicUrl' | 'oidc' | 'suiteUrl' | 'suiteInternalUrl'> {
   const publicUrl = baseUrl('PUBLIC_URL', env.PUBLIC_URL, errors);
   const suiteUrl = baseUrl('SUITE_URL', env.SUITE_URL, errors);
+  const suiteInternalUrl = baseUrl('SUITE_INTERNAL_URL', env.SUITE_INTERNAL_URL, errors);
   const issuer = baseUrl('OIDC_ISSUER', env.OIDC_ISSUER, errors);
-  if (!issuer) return { publicUrl, oidc: null, suiteUrl };
+  // Calls to the dashboard use the signed-in person's token: without single sign-on there is none.
+  if (!issuer) return { publicUrl, oidc: null, suiteUrl, suiteInternalUrl: null };
   const clientSecret = secret(env, 'OIDC_CLIENT_SECRET', errors);
   if (!publicUrl) errors.push('PUBLIC_URL is required with OIDC_ISSUER: the sign-in redirect address is built from it');
   if (!clientSecret) errors.push('OIDC_CLIENT_SECRET (or OIDC_CLIENT_SECRET_FILE) is required with OIDC_ISSUER');
   return {
     publicUrl,
     suiteUrl,
+    suiteInternalUrl: suiteUrl ? (suiteInternalUrl ?? suiteUrl) : null,
     oidc: {
       issuer,
       clientId: env.OIDC_CLIENT_ID?.trim() || APP_ID,

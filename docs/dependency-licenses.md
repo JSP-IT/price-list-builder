@@ -25,6 +25,9 @@ reviewed for v0.2.0:
 | BlueOak-1.0.0 | glob, minimatch, path-scurry, lru-cache, minipass, @isaacs/nonrecursive-glob-match (used by @fastify/static) | Yes (permissive) |
 | MIT AND Zlib | pako (through pdf-lib) | Yes (both permissive; keep the notices) |
 
+Added later: @fastify/rate-limit and its dependency ip-address (both MIT) in v0.7.0, for the rate limit of the suite
+bar's routes.
+
 The database is SQLite through Node.js's built-in `node:sqlite` module (SQLite is in the public domain), so the
 image contains no native add-ons.
 

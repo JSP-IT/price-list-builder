@@ -4,6 +4,8 @@ import type { Db } from './db/database.ts';
 import type { OidcClient, PendingLogins } from './auth/oidc.ts';
 import { ROLES, SESSION_COOKIE, type Role, type SessionUser } from './auth/sessions.ts';
 import type { RecordStore } from './services/records.ts';
+import type { SessionTokens } from './auth/tokens.ts';
+import type { SuiteBar } from './services/suite-bar.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -20,6 +22,13 @@ export interface AppContext {
   oidc: OidcClient;
   pendingLogins: PendingLogins;
   records: RecordStore;
+  /**
+   * The person's provider tokens, kept with the session for calls to the suite's dashboard; null without SUITE_URL:
+   * then no tokens are kept.
+   */
+  tokens: SessionTokens | null;
+  /** The suite bar (the bell's count and the administrators' messages) from the dashboard; null without SUITE_URL. */
+  suiteBar: SuiteBar | null;
 }
 
 /** Header every state-changing API request must carry. Browsers cannot send it cross-site without CORS. */

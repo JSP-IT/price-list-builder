@@ -17,6 +17,16 @@ export interface FakeProvider {
   expectCode(code: string, idToken: string, codeChallenge: string): void;
   /** Requests that reached the token endpoint. */
   tokenRequests: URLSearchParams[];
+  /**
+   * How the token endpoint behaves. Every code and refresh gives a new access token (access-1, access-2, …) and a new
+   * refresh token; a refresh token works once (rotation), like Keycloak with "Revoke refresh token".
+   * refresh: 'ok' answers, 'refuse' answers 400 invalid_grant, 'down' answers 503. refreshDelayMs holds the answer.
+   */
+  tokens: { lifetime: number; refresh: 'ok' | 'refuse' | 'down'; refreshDelayMs: number; refreshToken: boolean };
+  /** Access tokens issued, in order. */
+  issued: string[];
+  /** Refresh requests that reached the token endpoint. */
+  refreshRequests: URLSearchParams[];
   close(): Promise<void>;
 }
 
@@ -39,7 +49,24 @@ export async function startProvider(clientSecret = 'test-secret'): Promise<FakeP
   const jwk = { ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };
   const codes = new Map<string, { idToken: string; challenge: string }>();
   const tokenRequests: URLSearchParams[] = [];
+  const refreshRequests: URLSearchParams[] = [];
+  const tokens: FakeProvider['tokens'] = { lifetime: 300, refresh: 'ok', refreshDelayMs: 0, refreshToken: true };
+  const issued: string[] = [];
+  const liveRefreshTokens = new Set<string>();
   let issuer = '';
+  const issue = (extra: Record<string, unknown> = {}) => {
+    const accessToken = `access-${issued.length + 1}`;
+    issued.push(accessToken);
+    const refreshToken = `refresh-${issued.length}`;
+    if (tokens.refreshToken) liveRefreshTokens.add(refreshToken);
+    return {
+      access_token: accessToken,
+      token_type: 'Bearer',
+      expires_in: tokens.lifetime,
+      ...(tokens.refreshToken ? { refresh_token: refreshToken, refresh_expires_in: 1800 } : {}),
+      ...extra,
+    };
+  };
 
   const server: Server = createServer((req, res) => {
     const json = (status: number, body: unknown) => {
@@ -67,6 +94,21 @@ export async function startProvider(clientSecret = 'test-secret'): Promise<FakeP
       req.on('end', () => {
         const form = new URLSearchParams(body);
         tokenRequests.push(form);
+        if (form.get('grant_type') === 'refresh_token') {
+          refreshRequests.push(form);
+          const answer = () => {
+            if (tokens.refresh === 'down') return json(503, { error: 'temporarily_unavailable' });
+            const token = form.get('refresh_token') ?? '';
+            const known = liveRefreshTokens.delete(token);
+            if (tokens.refresh === 'refuse' || !known || form.get('client_id') !== 'price-list-builder' || form.get('client_secret') !== clientSecret) {
+              return json(400, { error: 'invalid_grant', error_description: 'Token is not active' });
+            }
+            return json(200, issue());
+          };
+          if (tokens.refreshDelayMs) setTimeout(answer, tokens.refreshDelayMs);
+          else answer();
+          return;
+        }
         const code = form.get('code') ?? '';
         const expected = codes.get(code);
         codes.delete(code);
@@ -75,7 +117,7 @@ export async function startProvider(clientSecret = 'test-secret'): Promise<FakeP
         if (!expected || challenge !== expected.challenge || form.get('client_secret') !== clientSecret) {
           return json(400, { error: 'invalid_grant' });
         }
-        return json(200, { access_token: 'opaque', token_type: 'Bearer', expires_in: 300, id_token: expected.idToken });
+        return json(200, issue({ id_token: expected.idToken }));
       });
       return;
     }
@@ -97,6 +139,9 @@ export async function startProvider(clientSecret = 'test-secret'): Promise<FakeP
     signWithUnknownKey: signWith(other.privateKey, 'other-key'),
     expectCode: (code, idToken, codeChallenge) => codes.set(code, { idToken, challenge: codeChallenge }),
     tokenRequests,
+    tokens,
+    issued,
+    refreshRequests,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
