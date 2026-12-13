@@ -70,6 +70,24 @@ export function sessionIdToken(db: Db, token: string): string {
   return row?.id_token ?? '';
 }
 
+/** Ends a session. The person's provider tokens go with its row. */
 export function deleteSession(db: Db, token: string): void {
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+}
+
+/** The SHA-256 hash that stands for a session in the database, e.g. as a key that holds no secret. */
+export function sessionKey(token: string): string {
+  return hashToken(token);
+}
+
+/** The sealed provider tokens of a session (see tokens.ts), or '' when it has none or does not exist. */
+export function sessionSuiteTokens(db: Db, token: string): string {
+  const row = db.prepare('SELECT suite_tokens FROM sessions WHERE token_hash = ?').get(hashToken(token)) as { suite_tokens: string } | undefined;
+  return row?.suite_tokens ?? '';
+}
+
+/** Stores a session's sealed provider tokens ('' discards them), and a newer ID token when the provider sent one. */
+export function setSessionSuiteTokens(db: Db, token: string, sealed: string, idToken?: string): void {
+  if (idToken) db.prepare('UPDATE sessions SET suite_tokens = ?, id_token = ? WHERE token_hash = ?').run(sealed, idToken, hashToken(token));
+  else db.prepare('UPDATE sessions SET suite_tokens = ? WHERE token_hash = ?').run(sealed, hashToken(token));
 }

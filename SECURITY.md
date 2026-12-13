@@ -12,12 +12,13 @@ We aim to acknowledge reports within 5 business days and will agree on a fix and
 
 | Version | Supported |
 | --- | --- |
-| 0.6.x | Yes |
-| 0.5.x | No (update to 0.6) |
-| 0.4.x | No (update to 0.6) |
-| 0.3.x | No (update to 0.6) |
-| 0.2.x | No (update to 0.6) |
-| 0.1.x | No (update to 0.6; local mode is unchanged) |
+| 0.7.x | Yes |
+| 0.6.x | No (update to 0.7) |
+| 0.5.x | No (update to 0.7) |
+| 0.4.x | No (update to 0.7) |
+| 0.3.x | No (update to 0.7) |
+| 0.2.x | No (update to 0.7) |
+| 0.1.x | No (update to 0.7; local mode is unchanged) |
 
 ## Scope
 
@@ -34,7 +35,7 @@ forgery, and data that the server stores without validating it.
   `/api/config` once at start whether it runs in server mode.
 - **Server mode (optional):** the data is stored on the organisation's own server in SQLite and shared by everyone
   who may sign in. It is sent only between the browser and that server; the server talks only to the configured
-  single sign-on provider.
+  single sign-on provider and, with `SUITE_URL`, to the suite dashboard for the suite bar.
   - Sign-in only through OpenID Connect (authorization code flow with PKCE, `state` and `nonce`); ID tokens are
     checked for their signature, issuer, audience, expiry and nonce. There are no passwords in the app.
   - Sessions use a random 256-bit token in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` by default in the
@@ -55,6 +56,14 @@ forgery, and data that the server stores without validating it.
     anything is written, and runs in one transaction; it is refused when the app already has own templates or price
     lists. Users it creates have no sign-in and the lowest role until single sign-on links them by their verified
     email address.
+  - The suite bar (with `SUITE_URL` and single sign-on): the server keeps the provider's access and refresh tokens
+    only for this, encrypted with AES-256-GCM (a key derived from the client secret, bound to the session) in the
+    session's row; they never reach the browser and are deleted at sign-out or when a refresh is refused. The server
+    sends the dashboard (`SUITE_INTERNAL_URL`, default `SUITE_URL`) only the person's access token, the page's
+    language and, for a dismissal, the message's id. Calls have 3 seconds and follow no redirects. The dashboard's
+    answer is treated as untrusted: it is validated (count, at most 10 messages, lengths, `http`/`https` links only,
+    the panel link only under `SUITE_URL`) and rendered as plain text. Both routes need the session, the dismissal
+    also the `X-Requested-With` header, and both are rate limited per client address.
   - Every record is validated with the same code as backup imports (types, lengths, identifiers, colours, dates,
     VAT and template references, the logo image) before it is stored; request bodies are size-limited. SQL uses
     bound parameters only. The database file is created with `0600` permissions.

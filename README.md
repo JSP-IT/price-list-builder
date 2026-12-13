@@ -67,8 +67,8 @@ The application runs in one of two modes:
   two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
   a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations and tells
   when a price has changed since),
-  removable example data for trying the suite, and the suite's export and import for moving the data to another
-  installation.
+  removable example data for trying the suite, the suite's export and import for moving the data to another
+  installation, and the suite's notification bell and administrators' messages in the header.
 
 ## Screenshots
 
@@ -95,7 +95,7 @@ On a phone the editor and the preview are two tabs:
 **With Docker:**
 
 ```bash
-docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.6
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.7
 ```
 
 or, from a clone of this repository, `docker compose up -d --build`.
@@ -103,7 +103,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.6.0.zip` from the
+**From a release:** download `price-list-builder-v0.7.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -242,7 +242,7 @@ Then run the image with the settings and a volume for the database, behind a rev
 ```yaml
 services:
   price-list-builder:
-    image: ghcr.io/jsp-it/price-list-builder:0.6
+    image: ghcr.io/jsp-it/price-list-builder:0.7
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
@@ -288,7 +288,8 @@ All settings are environment variables. None is needed in local mode.
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
 | `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP-IT Business Suite`. |
-| `SUITE_URL` | – | Address of the JSP-IT Business Suite dashboard, linked from the app's header. |
+| `SUITE_URL` | – | Address of the JSP-IT Business Suite dashboard, linked from the app's header. With single sign-on it also switches on the suite's notification bell and messages. See [Notifications and messages in the suite](#notifications-and-messages-in-the-suite). |
+| `SUITE_INTERNAL_URL` | `SUITE_URL` | The dashboard's address as the app's server reaches it, for example inside the suite's network. Used only with `SUITE_URL`. |
 | `DATABASE_PATH` | `/data/price-list-builder.db` | The SQLite database, created on first start. Not used in local mode. |
 | `COOKIE_SECURE` | `true` in the image | Mark the session cookie `Secure`. Set to `false` only when people use the app over plain HTTP on another address than `localhost`. |
 | `SESSION_IDLE_MINUTES` | `480` | Sign out after this much inactivity. |
@@ -362,6 +363,40 @@ session has ended), the change stays visible with an explanation, and the app tr
 All of them accept only the provider's signed access tokens whose audience includes the app's client, and need a
 role in the app; the person is linked like at sign-in. See the suite's
 [integration contract](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/integration.md).
+
+### Notifications and messages in the suite
+
+With `SUITE_URL` and single sign-on, the header has a **bell** next to the link back to the suite dashboard. It links
+to the dashboard's notification panel and shows the number of the person's unread notifications from all the apps
+of the suite (`99+` above 99); screen readers hear it as "Notifications, 3 unread". When the number grows while the
+page is open, a polite announcement says so. The suite administrators' **messages** (a service break, a new
+practice) appear as banners under the header, as "Notice" or "Warning" with an optional "Read more" link and a
+**Dismiss** button; a dismissed message goes away in every app of the suite.
+
+How it works: after the page has appeared, the browser asks the app's own server (`GET /api/suite-bar`, with the
+session cookie and the page's language; at most 3 seconds), and again every five minutes while the tab is visible.
+The server asks the dashboard's `GET /api/suite-bar` with the signed-in person's own access token at
+`SUITE_INTERNAL_URL` (the dashboard's address inside the suite's network, default `SUITE_URL`). Each call has 3
+seconds, and redirects are not followed. The answer is checked as untrusted input (contract version 1, a
+non-negative count, at most 10 messages with an id, `info` or `warning`, 1 to 500 characters of text and an
+`http`/`https` link or none; the panel's address only under `SUITE_URL`) and kept for a minute per session.
+`POST /api/suite-bar/messages/{id}/dismiss` (with the session cookie and the `X-Requested-With` header) forwards a
+dismissal to the dashboard and always answers 204.
+
+The provider's access and refresh tokens are kept only on the server, and only when `SUITE_URL` is set: encrypted
+(AES-256-GCM with a key derived from the client secret) in the session's row of the database. They never reach the
+browser. An access token that expires within 30 seconds is refreshed first, one refresh per session at a time; a
+refused refresh drops the tokens, and the tokens are deleted with the session at sign-out.
+
+When there is no bar (no `SUITE_URL`, a session without tokens, a refused refresh, or the dashboard refused, was
+too slow or answered something else), `GET /api/suite-bar` answers 204: no bell and no banners, and the link back
+to the suite stays as it is. The person is never asked to sign in for the bar. Both routes are rate limited per
+client address.
+
+The app has no notifications of its own for the suite's bell: the price lists are shared by the whole organisation
+and have no owner or assignee, and their validity period is text on the document rather than a due date, so nothing
+in the app is addressed to one person. `GET /api/suite/notifications` answers 404, which the dashboard reads as "no
+notifications".
 
 #### Catalog for other apps
 
@@ -522,6 +557,8 @@ The web page uses a small JSON API; every request needs the session cookie, and 
 | `PUT /api/company/default`, `PUT /api/settings/default` | admin | Changes the company details or the shared settings |
 | `GET /api/backup` | viewer | The shared data as a backup file |
 | `POST /api/backup` | admin | Replaces all shared data with a backup |
+| `GET /api/suite-bar` | viewer | The suite's notification count and administrators' messages, or 204 when there is no bar |
+| `POST /api/suite-bar/messages/<id>/dismiss` | viewer | Dismisses an administrators' message; always 204 |
 | `GET /healthz` | – | Health check |
 
 Every record is validated with the same code as backups and CSV imports in the web page. The suite endpoints
@@ -618,7 +655,8 @@ Project layout:
   `HttpOnly`, `SameSite=Strict` cookie (`Secure` by default in the image); only its SHA-256 hash is stored, and
   sessions expire after inactivity and after a maximum age. Every change needs the `X-Requested-With` header on top
   of the cookie, every role is checked on the server, and every record is validated with the backup validation. The
-  database file is created with `0600` permissions. API responses are `no-store`.
+  database file is created with `0600` permissions. API responses are `no-store`. With `SUITE_URL`, the provider's
+  tokens for the suite bar stay on the server, encrypted in the session, and are deleted at sign-out.
 - Both modes send a strict Content-Security-Policy without inline scripts or styles, `X-Frame-Options: DENY`,
   `nosniff` and `Referrer-Policy: no-referrer`.
 

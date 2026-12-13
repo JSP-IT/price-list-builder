@@ -19,6 +19,20 @@ export interface Identity {
 /** The provider could not be reached (discovery failed); the person should try again later. */
 export class OidcUnavailableError extends Error {}
 
+/** The provider refused a refresh token (expired, revoked or used already): only signing in again helps. */
+export class RefreshRefusedError extends Error {}
+
+/** The access and refresh token of a token response, with the access token's lifetime in seconds if the provider said. */
+export interface TokenSet {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number | undefined;
+}
+
+function tokenSet(tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers, refreshToken = ''): TokenSet {
+  return { accessToken: tokens.access_token, refreshToken: tokens.refresh_token ?? refreshToken, expiresIn: tokens.expiresIn() };
+}
+
 /**
  * Maps the token's roles to the app's role: matching is case-insensitive, unknown roles are ignored and the most
  * privileged known role wins. `ranked` lists the app's roles from least to most privileged. Returns null when the
@@ -152,9 +166,10 @@ export class OidcClient {
 
   /**
    * Finishes sign-in: exchanges the callback's code and returns the identity from the ID token, checked for its
-   * signature, issuer, audience, expiry and nonce, and the raw ID token for signing out later.
+   * signature, issuer, audience, expiry and nonce, the raw ID token for signing out later, and the person's access and
+   * refresh token for calls to the suite's dashboard.
    */
-  async finish(callbackQuery: string, pending: PendingLogin): Promise<{ identity: Identity; idToken: string }> {
+  async finish(callbackQuery: string, pending: PendingLogin): Promise<{ identity: Identity; idToken: string; tokens: TokenSet }> {
     const config = await this.discover();
     // The redirect URI sent to the token endpoint comes from this URL, so build it from the public base URL.
     const url = new URL(this.settings.redirectUri);
@@ -167,7 +182,24 @@ export class OidcClient {
     });
     const claims = tokens.claims();
     if (!claims || !tokens.id_token) throw new Error('No ID token in the token response');
-    return { identity: identityFromClaims(claims, this.settings.clientId), idToken: tokens.id_token };
+    return { identity: identityFromClaims(claims, this.settings.clientId), idToken: tokens.id_token, tokens: tokenSet(tokens) };
+  }
+
+  /**
+   * New tokens for a refresh token (grant_type=refresh_token, with the client id and secret). A refresh token the
+   * provider refuses gives RefreshRefusedError; an unreachable provider gives OidcUnavailableError or a network error.
+   * The refresh token is kept when the provider sends no new one.
+   */
+  async refresh(refreshToken: string): Promise<{ tokens: TokenSet; idToken: string | undefined }> {
+    const config = await this.discover();
+    try {
+      const tokens = await oidc.refreshTokenGrant(config, refreshToken);
+      return { tokens: tokenSet(tokens, refreshToken), idToken: tokens.id_token };
+    } catch (err) {
+      // invalid_grant and the like; a 5xx is the provider failing, not a refusal.
+      if (err instanceof oidc.ResponseBodyError && err.status >= 400 && err.status < 500) throw new RefreshRefusedError(err.error);
+      throw err;
+    }
   }
 
   /** Checks a bearer access token: signature, issuer, expiry and that its audience includes this app's client. */

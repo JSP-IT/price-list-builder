@@ -81,4 +81,14 @@ CREATE TABLE suite_import (
 );
 `,
   },
+  {
+    version: 4,
+    name: '004_session_tokens',
+    sql: `
+-- The person's provider tokens (access token, refresh token and the access token's expiry) for calls to the JSP-IT
+-- Business Suite dashboard on their behalf (the suite bar), sealed with AES-256-GCM (see auth/tokens.ts); '' when the
+-- session has none. They go with the session row.
+ALTER TABLE sessions ADD COLUMN suite_tokens TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];

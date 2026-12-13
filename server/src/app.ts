@@ -1,5 +1,5 @@
 // The server: the built web client with the security headers that nginx used to send, and in server mode the API,
-// single sign-on and the JSP-IT Business Suite endpoints.
+// single sign-on, the JSP-IT Business Suite endpoints and the suite bar.
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
@@ -14,6 +14,10 @@ import { registerAuthRoutes } from './routes/auth.ts';
 import { registerDataRoutes } from './routes/data.ts';
 import { registerSsoRoutes } from './routes/sso.ts';
 import { RecordStore } from './services/records.ts';
+import { SessionTokens } from './auth/tokens.ts';
+import { SuiteBar } from './services/suite-bar.ts';
+import { registerSuiteBarRoutes } from './routes/suite-bar.ts';
+import { registerRouteLimits } from './route-limits.ts';
 
 export interface AppDeps {
   config: Config;
@@ -90,13 +94,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   if (serverMode) {
     const db = deps.db!;
+    const oidc = new OidcClient(config.oidc!);
+    // The person's tokens are kept only when the app calls the suite's dashboard with them (the suite bar, SUITE_URL).
+    const tokens = config.suiteInternalUrl ? new SessionTokens(db, oidc, config.oidc!.clientSecret, now) : null;
     const ctx: AppContext = {
       config,
       db,
       now,
-      oidc: new OidcClient(config.oidc!),
+      oidc,
       pendingLogins: new PendingLogins(),
       records: new RecordStore(db, now),
+      tokens,
+      suiteBar:
+        tokens && config.suiteInternalUrl && config.suiteUrl
+          ? new SuiteBar({ tokens, url: config.suiteInternalUrl, suiteUrl: config.suiteUrl, now })
+          : null,
     };
     const policy = { idleMinutes: config.sessionIdleMinutes, maxHours: config.sessionMaxHours };
 
@@ -120,9 +132,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       if (write && !req.user && pathOf(req.url) !== '/api/auth/logout') throw new HttpError(401, 'Authentication required', 'unauthenticated');
     });
 
+    await registerRouteLimits(app);
     await registerAuthRoutes(app, ctx);
     await registerSsoRoutes(app, ctx);
     await registerDataRoutes(app, ctx);
+    await registerSuiteBarRoutes(app, ctx);
   }
 
   app.all('/api/*', async () => {

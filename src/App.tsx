@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Building2, CircleAlert, Cloud, CloudOff, Eye, FileText, LoaderCircle, LogOut, Palette, Settings as SettingsIcon } from 'lucide-react';
+import { SuiteBanners, SuiteBarAnnouncer, SuiteBell, useSuiteBar, type SuiteBarState } from './components/SuiteBar';
 import { ToastProvider, useToast } from './components/Toasts';
 import { LANGUAGES, type Language } from './domain/types';
 import { I18nProvider, browserLanguage, translator, useI18n } from './i18n';
@@ -47,8 +48,8 @@ function SaveStatus() {
   );
 }
 
-/** Server mode: the signed-in person, a link back to the suite and signing out. */
-function UserTools() {
+/** Server mode: the signed-in person, a link back to the suite with the suite bar's bell, and signing out. */
+function UserTools({ bar }: { bar: SuiteBarState | null }) {
   const { t } = useI18n();
   const { user, suiteUrl } = useAccess();
   const store = useStore();
@@ -66,6 +67,7 @@ function UserTools() {
           <ArrowLeft size={16} aria-hidden /> <span className="label">{t('nav.suite')}</span>
         </a>
       )}
+      {bar && <SuiteBell bar={bar} />}
       <span className="user-name" title={user.email}>
         {t('auth.user', { name: user.name, role: t(`auth.role.${user.role}`) })}
       </span>
@@ -101,7 +103,7 @@ function SyncProblem() {
   );
 }
 
-function Header({ route }: { route: Route }) {
+function Header({ route, bar }: { route: Route; bar: SuiteBarState | null }) {
   const { t, language } = useI18n();
   const store = useStore();
   const section = route.page === 'editor' ? 'lists' : route.page;
@@ -128,7 +130,7 @@ function Header({ route }: { route: Route }) {
       </nav>
       <div className="header-tools">
         <SaveStatus />
-        <UserTools />
+        <UserTools bar={bar} />
         <label className="visually-hidden" htmlFor="app-language">
           {t('settings.language')}
         </label>
@@ -153,6 +155,7 @@ function Shell() {
   const { conflicts } = useStoreState();
   const language = store.data.settings.language;
   const seenConflicts = useRef(conflicts);
+  const suite = useSuiteBar(access.suiteBar, language);
 
   // Server mode: a change that someone else made meanwhile was shown instead of this browser's.
   useEffect(() => {
@@ -194,7 +197,9 @@ function Shell() {
       <a className="skip-link" href="#main">
         {t('app.skip')}
       </a>
-      <Header route={route} />
+      <Header route={route} bar={suite.bar} />
+      <SuiteBanners messages={suite.messages} onDismiss={suite.dismiss} />
+      <SuiteBarAnnouncer text={suite.announcement} />
       <SyncProblem />
       {access.mode === 'server' && !access.canEdit && (
         <p className="access-note">

@@ -124,6 +124,7 @@ describe('single sign-on', () => {
       user: { email: 'new.person@example.com', name: 'Test sub-new', role: 'editor' },
       sso: { providerName: 'JSP-IT Business Suite' },
       suiteUrl: SUITE_URL,
+      suiteBar: true,
       ssoAuto: false,
       signedOut: false,
     });

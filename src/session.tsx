@@ -21,6 +21,8 @@ export interface AuthStatus {
   /** Go to single sign-on without asking: not right after sign-out, and at most once a minute (loop guard). */
   ssoAuto: boolean;
   signedOut: boolean;
+  /** The suite bar (notification bell and administrators' messages) is on: SUITE_URL with single sign-on. */
+  suiteBar?: boolean;
 }
 
 /** The answer to GET /api/config in server mode. */
@@ -38,13 +40,22 @@ export interface Access {
   /** Change the shared settings and company details, import backups. */
   canAdmin: boolean;
   suiteUrl: string | null;
+  /** Show the suite bar: ask this app's server for the bell's count and the administrators' messages. */
+  suiteBar: boolean;
 }
 
-export const LOCAL_ACCESS: Access = { mode: 'local', user: null, canEdit: true, canAdmin: true, suiteUrl: null };
+export const LOCAL_ACCESS: Access = { mode: 'local', user: null, canEdit: true, canAdmin: true, suiteUrl: null, suiteBar: false };
 
 export function serverAccess(status: AuthStatus): Access {
   const role = status.user?.role;
-  return { mode: 'server', user: status.user, canEdit: role === 'editor' || role === 'admin', canAdmin: role === 'admin', suiteUrl: status.suiteUrl };
+  return {
+    mode: 'server',
+    user: status.user,
+    canEdit: role === 'editor' || role === 'admin',
+    canAdmin: role === 'admin',
+    suiteUrl: status.suiteUrl,
+    suiteBar: status.suiteBar === true && Boolean(status.suiteUrl),
+  };
 }
 
 const AccessContext = createContext<Access>(LOCAL_ACCESS);
