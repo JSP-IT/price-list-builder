@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+### Added
+
+- The suite bar of JSP-IT Business Suite (server mode with `SUITE_URL` and single sign-on): a notification bell next to the link back to the dashboard, with the number of the person's unread notifications from all the apps of the suite (`99+` above 99) and a link to the dashboard's notification panel, and the suite administrators' messages as "Notice" or "Warning" banners under the header, with "Read more" and "Dismiss". A dismissed message goes away in every app of the suite. A polite announcement tells when the number grows while the page is open. Finnish and English, light and dark theme.
+- `GET /api/suite-bar` and `POST /api/suite-bar/messages/<id>/dismiss` for the page. The server asks the dashboard with the person's own access token, at most 3 seconds per call and without following redirects, validates the answer as untrusted input and keeps it for a minute per session. When there is no bar, the answer is 204 and the page shows nothing new. Both routes are rate limited per client address (new dependency @fastify/rate-limit, MIT).
+- New setting `SUITE_INTERNAL_URL`: the dashboard's address as the server reaches it, by default `SUITE_URL`.
+- With `SUITE_URL`, the server keeps the provider's access and refresh tokens for the suite bar: encrypted in the session's row of the database, refreshed shortly before they expire (one refresh per session at a time) and deleted at sign-out or when a refresh is refused. They never reach the browser. The sessions table gets a new column, added automatically at start.
+
+### Notes
+
+- The app has no notifications of its own for the bell: the price lists are shared by everyone and have no owner, assignee or due date. `GET /api/suite/notifications` answers 404, which the dashboard reads as "no notifications".
+
 ## [0.6.0] - 2026-12-12
 
 ### Added
@@ -122,7 +135,9 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.4.0...v0.4.1

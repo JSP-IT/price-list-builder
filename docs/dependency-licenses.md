@@ -42,9 +42,9 @@ the application has validated first.
 The check is automated: `npm run licenses` (run in CI) lists every production package and fails if a license is not
 on the allow list in [scripts/check-licenses.mjs](../scripts/check-licenses.mjs): MIT, MIT-0, ISC, BSD-2-Clause,
 BSD-3-Clause, Zlib, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense. It covers the web application and the
-server workspace (96 production packages at v0.2.0).
+server workspace (96 production packages at v0.2.0, 98 at v0.7.0).
 
 The PDF export uses the standard PDF fonts (Helvetica, Times, Courier), which are referenced by name and not
 embedded, so no font license applies. The sample logo in `src/assets` was drawn for this project.
 
-Last reviewed for v0.2.0.
+Last reviewed for v0.7.0.
