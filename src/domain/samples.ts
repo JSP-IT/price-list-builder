@@ -124,7 +124,7 @@ const LISTS: Record<Language, SampleList[]> = {
     {
       name: 'Siivouspalvelut 2027',
       title: 'Siivouspalvelut 2027',
-      intro: 'Kotisiivous, ikkunanpesu ja lisäpalvelut pääkaupunkiseudulla. Kotitalousvähennys koskee työn osuutta hinnasta.',
+      intro: 'Kotisiivous, ikkunanpesu ja lisäpalvelut pääkaupunkiseudulla.',
       notes: 'Laskutamme alkavilta puolilta tunneilta, vähimmäisveloitus 2 tuntia. Peruutukset viimeistään edellisenä arkipäivänä klo 12.',
       language: 'fi',
       templateId: 'builtin-classic',
@@ -147,11 +147,11 @@ const LISTS: Record<Language, SampleList[]> = {
       name: 'Cleaning services 2027 (English)',
       title: 'Cleaning services 2027',
       intro: 'Home cleaning, window cleaning and extras in the Helsinki region.',
-      notes: 'Billed in half hours, minimum charge 2 hours. Cancel by noon on the previous working day.',
+      notes: 'Billed in half hours, minimum charge 2 hours.',
       language: 'en',
       templateId: 'builtin-elegant',
       priceEntry: 'gross',
-      priceDisplay: 'net',
+      priceDisplay: 'gross',
       categories: CLEANING_EN,
     },
   ],
@@ -196,14 +196,21 @@ export function sampleCompany(language: Language): Omit<Company, 'logo'> {
   return { ...COMPANY[language] };
 }
 
-/** The sample price lists, valid for the next calendar year. */
+/**
+ * The sample price lists, valid for the next calendar year. The Finnish and English sets are translations of each
+ * other. Each list is a millisecond older than the one before it, so the newest-first list of price lists always
+ * shows them in this order.
+ */
 export function samplePriceLists(settings: Settings, language: Language, today = new Date()): PriceList[] {
   const year = today.getFullYear() + 1;
   const rateFor = (bp: number | undefined) => settings.vatRates.find((r) => r.basisPoints === (bp ?? 2550))?.id ?? settings.defaultVatRateId;
-  return LISTS[language].map((sample) => {
+  return LISTS[language].map((sample, i) => {
     const list = newPriceList(settings, sample.name.replace('2027', String(year)), sample.language);
+    const created = new Date(today.getTime() - i).toISOString();
     return {
       ...list,
+      createdAt: created,
+      updatedAt: created,
       title: sample.title.replace('2027', String(year)),
       intro: sample.intro,
       notes: sample.notes,
