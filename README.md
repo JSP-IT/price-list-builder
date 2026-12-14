@@ -223,8 +223,9 @@ SQLite and shared by everyone who may use the app. The container image does both
 local mode exactly as before, with `OIDC_ISSUER` it runs in server mode.
 
 The web page asks the server `GET /api/config` when it starts. A server in server mode answers
-`{"mode":"server"}`; anything else (a 404, a network error or a page that is not JSON, as on a static web host)
-means local mode. The release archives therefore keep working on any static host.
+`{"mode":"server"}`; anything else means local mode. On a static web host the build's own file `api/config` answers
+`{"mode":"local"}`, and a 404, a network error or a page that is not JSON also mean local mode. The release archives
+therefore keep working on any static host.
 
 ### Running it
 
