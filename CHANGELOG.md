@@ -11,6 +11,11 @@ All notable changes to this project are documented in this file. The format is b
 - A static host (the release archives, nginx, `vite preview`) no longer answers the start-up mode check
   `GET /api/config` with 404, which browsers showed as an error in the console: the build has its own `api/config`
   file that answers local mode. The Node.js server keeps answering the check itself.
+- The sample price lists appear in the same order every time (the first sample first), instead of an order that
+  changed between loads because all three had the same time.
+- The Finnish sample price lists are now the same as the English ones: the cleaning price list no longer has an
+  extra sentence in its introduction, and the English list of the Finnish samples shows the same prices and notes as
+  the Finnish list of the English samples (prices including VAT).
 
 ## [0.7.0] - 2026-12-13
 
