@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- A static host (the release archives, nginx, `vite preview`) no longer answers the start-up mode check
+  `GET /api/config` with 404, which browsers showed as an error in the console: the build has its own `api/config`
+  file that answers local mode. The Node.js server keeps answering the check itself.
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

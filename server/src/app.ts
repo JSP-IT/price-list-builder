@@ -81,7 +81,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.get('/healthz', async () => ({ status: 'ok' }));
 
-  /** Tells the web client which mode it runs in. A static host answers 404, which the client takes as local mode. */
+  /**
+   * Tells the web client which mode it runs in. A static host answers with the build's own file api/config (local
+   * mode), or with 404, which the client also takes as local mode.
+   */
   app.get('/api/config', async () =>
     serverMode
       ? {
@@ -147,6 +150,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     await app.register(fastifyStatic, {
       root: config.clientDir,
       wildcard: false,
+      // The build's api/config answers local mode on a plain static host; here the route above answers instead.
+      globIgnore: ['api/**'],
       index: false,
       cacheControl: false,
       setHeaders: (reply, path) => {

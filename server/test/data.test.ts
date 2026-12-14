@@ -298,6 +298,9 @@ describe('the web client and security headers', () => {
       mkdirSync(join(dir, 'assets'));
       writeFileSync(join(dir, 'assets', 'index-abc123.js'), 'console.log(1)');
       writeFileSync(join(dir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+      // The build's own answer for static hosts (public/api/config).
+      mkdirSync(join(dir, 'api'));
+      writeFileSync(join(dir, 'api', 'config'), '{"mode":"local"}\n');
       const nginx = readFileSync(new URL('../../nginx.conf', import.meta.url), 'utf8');
       const nginxPolicy = /add_header Content-Security-Policy "([^"]+)"/.exec(nginx)![1];
 
@@ -320,6 +323,9 @@ describe('the web client and security headers', () => {
         expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
         expect(asset.headers['content-security-policy']).toBe(nginxPolicy);
         expect((await t.app.inject({ method: 'GET', url: '/favicon.svg' })).statusCode).toBe(200);
+        // The server answers the mode check itself, not with the build's file for static hosts.
+        const mode = (await t.app.inject({ method: 'GET', url: '/api/config' })).json();
+        expect(mode.mode).toBe(config.oidc ? 'server' : 'local');
         for (const url of ['/missing', '/lists/abc', '/assets/missing.js']) {
           const missing = await t.app.inject({ method: 'GET', url });
           expect(missing.statusCode, url).toBe(404);
