@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings, emptyCompany, newPriceList } from '../src/domain/defaults';
 import type { PriceList, SharedSettings } from '../src/domain/types';
@@ -75,6 +76,13 @@ describe('server mode detection', () => {
     const calls = mockFetch(() => ({ body: { mode: 'server', providerName: 'JSP-IT Business Suite' } }));
     expect(await detectServerMode()).toEqual({ mode: 'server', providerName: 'JSP-IT Business Suite' });
     expect(calls[0]!.url).toBe('/api/config');
+  });
+
+  it('ships its own answer for static hosts, so they answer local mode instead of 404', async () => {
+    const file = readFileSync('public/api/config', 'utf8');
+    expect(JSON.parse(file)).toEqual({ mode: 'local' });
+    mockFetch(() => ({ text: file }));
+    expect(await detectServerMode()).toBeNull();
   });
 });
 
