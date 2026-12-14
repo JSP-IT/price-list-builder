@@ -1,14 +1,23 @@
 // Captures the README screenshots and the sample files from a running copy of the application.
 //   npm run build && npx vite preview --port 4173
 //   npm install --no-save playwright-core
-//   node scripts/screenshots.mjs http://localhost:4173
+//   node scripts/screenshots.mjs http://localhost:4173              English and Finnish sets
+//   node scripts/screenshots.mjs http://localhost:4173 --lang fi    one language only (en or fi)
+// The English screenshots go to docs/screenshots/ and the Finnish ones, with the Finnish user interface and sample
+// data, to docs/screenshots/fi/ with the same file names.
 // Uses the locally installed Microsoft Edge (set BROWSER_CHANNEL=chrome for Google Chrome). Every run starts from an
-// empty browser profile and loads the sample price lists through the user interface.
+// empty browser profile and loads the sample price lists through the user interface. SCREENSHOT_NOW=2026-12-05T22:18
+// starts the browser's clock at that time, to retake a set for the date of the others.
 import { chromium } from 'playwright-core';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-const base = process.argv[2] ?? 'http://localhost:4173';
+const args = process.argv.slice(2);
+const langFlag = args.indexOf('--lang');
+const only = langFlag >= 0 ? args.splice(langFlag, 2)[1] : null;
+if (only && only !== 'en' && only !== 'fi') throw new Error('--lang must be "en" or "fi"');
+const languages = only ? [only] : ['en', 'fi'];
+const base = args[0] ?? 'http://localhost:4173';
 const shots = fileURLToPath(new URL('../docs/screenshots/', import.meta.url));
 const samples = fileURLToPath(new URL('../samples/', import.meta.url));
 await mkdir(shots, { recursive: true });
@@ -22,6 +31,7 @@ const browserFor = async (locale) => (browsers[locale] ??= await chromium.launch
 
 async function session(locale, device = desktop) {
   const context = await (await browserFor(locale)).newContext({ ...device, locale, acceptDownloads: true });
+  if (process.env.SCREENSHOT_NOW) await context.clock.install({ time: new Date(process.env.SCREENSHOT_NOW) });
   const page = await context.newPage();
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(`[${locale}] console ${m.type()}: ${m.text()}`));
   page.on('pageerror', (e) => problems.push(`[${locale}] page error: ${e.message}`));
@@ -66,85 +76,132 @@ async function downloadFrom(page, click, target) {
   console.log('saved', target.replace(/^.*[\\/]/, ''));
 }
 
-// English
+// Texts the script looks for and the data it types in, per language. The Finnish set uses the Finnish sample price
+// lists and imports the same rows as the English set, written as a Finnish spreadsheet program saves them.
+const TEXT = {
+  en: {
+    locale: 'en-GB',
+    loadSamples: 'Load sample price lists',
+    cleaning: /^Cleaning services/,
+    maintenance: /^Property maintenance/,
+    exportPdf: 'Export PDF',
+    exportCsv: 'Export CSV',
+    importCsv: 'Import CSV',
+    customise: 'Copy and customise',
+    accent: 'Accent colour (hex)',
+    striped: 'Striped rows',
+    backup: 'Export backup (JSON)',
+    preview: 'Preview',
+    csvName: 'extras.csv',
+    csv: [
+      'Category,Name,Unit,Price incl. VAT,VAT',
+      'Extras,Carpet cleaning,m²,9.50,25.5',
+      'Extras,Ironing,h,48.00,25.5',
+      'Extras,,h,45.00,25.5',
+      'Extras,Curtain washing,pc,"1,234",25.5',
+      'Extras,Window blinds,pc,12.00,24',
+    ],
+  },
+  fi: {
+    locale: 'fi-FI',
+    loadSamples: 'Lataa esimerkkihinnastot',
+    cleaning: /^Siivouspalvelut/,
+    maintenance: /^Kiinteistöhuolto/,
+    exportPdf: 'Vie PDF',
+    exportCsv: 'Vie CSV',
+    importCsv: 'Tuo CSV',
+    customise: 'Kopioi ja muokkaa',
+    accent: 'Korostusväri (hex)',
+    striped: 'Raidalliset rivit',
+    backup: 'Vie varmuuskopio (JSON)',
+    preview: 'Esikatselu',
+    csvName: 'lisapalvelut.csv',
+    csv: [
+      'Kategoria;Nimi;Yksikkö;Hinta sis. alv;Alv',
+      'Lisäpalvelut;Maton pesu;m²;9,50;25,5',
+      'Lisäpalvelut;Silitys;h;48,00;25,5',
+      'Lisäpalvelut;;h;45,00;25,5',
+      'Lisäpalvelut;Verhojen pesu;kpl;"1,234";25,5',
+      'Lisäpalvelut;Sälekaihtimet;kpl;12,00;24',
+    ],
+  },
+};
 
-const en = await session('en-GB');
-await en.page.waitForSelector('.empty-state');
-await loadSamples(en.page, 'Load sample price lists');
-await save(en.page, 'price-lists.png');
+// The English set goes to docs/screenshots/ and the Finnish set to docs/screenshots/fi/ with the same file names.
+// The English set also saves the sample files; the Finnish set saves editor-fi.png and the Finnish sample files.
+async function takeSet(lang) {
+  const text = TEXT[lang];
+  const dir = lang === 'en' ? '' : `${lang}/`;
+  await mkdir(`${shots}${dir}`, { recursive: true });
+  const { page } = await session(text.locale);
+  await page.waitForSelector('.empty-state');
+  await loadSamples(page, text.loadSamples);
+  await save(page, `${dir}price-lists.png`);
 
-await en.page.getByRole('link', { name: /^Cleaning services/ }).click();
-await en.page.waitForSelector('.preview-page svg');
-await save(en.page, 'editor.png');
+  await page.getByRole('link', { name: text.cleaning }).click();
+  await page.waitForSelector('.preview-page svg');
+  await save(page, `${dir}editor.png`);
+  if (lang === 'fi') await save(page, 'editor-fi.png');
 
-await downloadFrom(en.page, () => en.page.getByRole('button', { name: 'Export PDF' }).click(), `${samples}cleaning-services-en.pdf`);
-await downloadFrom(en.page, () => en.page.getByRole('button', { name: 'Export CSV' }).click(), `${samples}cleaning-services-en.csv`);
-await savePage(en.page, 'pdf-classic.png');
+  const cleaningFiles = lang === 'en' ? 'cleaning-services-en' : 'siivouspalvelut-fi';
+  await downloadFrom(page, () => page.getByRole('button', { name: text.exportPdf }).click(), `${samples}${cleaningFiles}.pdf`);
+  await downloadFrom(page, () => page.getByRole('button', { name: text.exportCsv }).click(), `${samples}${cleaningFiles}.csv`);
+  await savePage(page, `${dir}pdf-classic.png`);
 
-await en.page.goto(`${base}/#/lists`);
-await en.page.getByRole('link', { name: /^Cleaning services/ }).click();
-await en.page.waitForSelector('.preview-page svg');
-await en.page.getByRole('button', { name: 'Import CSV' }).first().click();
-const csv = [
-  'Category,Name,Unit,Price incl. VAT,VAT',
-  'Extras,Carpet cleaning,m²,9.50,25.5',
-  'Extras,Ironing,h,48.00,25.5',
-  'Extras,,h,45.00,25.5',
-  'Extras,Curtain washing,pc,"1,234",25.5',
-  'Extras,Window blinds,pc,12.00,24',
-].join('\n');
-await en.page.setInputFiles('[data-testid=csv-file]', { name: 'extras.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-await en.page.waitForSelector('.csv-result');
-await save(en.page, 'csv-import.png');
-await en.page.keyboard.press('Escape');
+  await page.goto(`${base}/#/lists`);
+  await page.getByRole('link', { name: text.cleaning }).click();
+  await page.waitForSelector('.preview-page svg');
+  await page.getByRole('button', { name: text.importCsv }).first().click();
+  const csv = text.csv.join('\n');
+  await page.setInputFiles('[data-testid=csv-file]', { name: text.csvName, mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.waitForSelector('.csv-result');
+  await save(page, `${dir}csv-import.png`);
+  await page.keyboard.press('Escape');
 
-await en.page.goto(`${base}/#/lists`);
-await en.page.getByRole('link', { name: /^Property maintenance/ }).click();
-await en.page.waitForSelector('.preview-page svg');
-await downloadFrom(en.page, () => en.page.getByRole('button', { name: 'Export PDF' }).click(), `${samples}property-maintenance-en.pdf`);
-await savePage(en.page, 'pdf-modern.png');
+  await page.goto(`${base}/#/lists`);
+  await page.getByRole('link', { name: text.maintenance }).click();
+  await page.waitForSelector('.preview-page svg');
+  if (lang === 'en') {
+    await downloadFrom(page, () => page.getByRole('button', { name: text.exportPdf }).click(), `${samples}property-maintenance-en.pdf`);
+  }
+  await savePage(page, `${dir}pdf-modern.png`);
 
-await en.page.goto(`${base}/#/templates/builtin-modern`);
-await en.page.waitForSelector('.preview-page svg');
-await en.page.getByRole('button', { name: 'Copy and customise' }).click();
-await en.page.waitForSelector('input[aria-label="Accent colour (hex)"]:not([disabled])');
-await en.page.fill('input[aria-label="Accent colour (hex)"]', '#7c3aed');
-await en.page.getByLabel('Striped rows').uncheck();
-await en.page.waitForTimeout(600);
-await save(en.page, 'templates.png');
+  await page.goto(`${base}/#/templates/builtin-modern`);
+  await page.waitForSelector('.preview-page svg');
+  await page.getByRole('button', { name: text.customise }).click();
+  await page.waitForSelector(`input[aria-label="${text.accent}"]:not([disabled])`);
+  await page.fill(`input[aria-label="${text.accent}"]`, '#7c3aed');
+  await page.getByLabel(text.striped).uncheck();
+  await page.waitForTimeout(600);
+  await save(page, `${dir}templates.png`);
 
-await en.page.goto(`${base}/#/company`);
-await en.page.waitForSelector('.preview-page svg');
-await save(en.page, 'company.png');
+  await page.goto(`${base}/#/company`);
+  await page.waitForSelector('.preview-page svg');
+  await save(page, `${dir}company.png`);
 
-await en.page.goto(`${base}/#/settings`);
-await en.page.waitForSelector('.vat-table');
-await downloadFrom(en.page, () => en.page.getByRole('button', { name: 'Export backup (JSON)' }).click(), `${samples}sample-backup.json`);
-await save(en.page, 'settings.png', { fullPage: true });
+  await page.goto(`${base}/#/settings`);
+  await page.waitForSelector('.vat-table');
+  if (lang === 'en') {
+    await downloadFrom(page, () => page.getByRole('button', { name: text.backup }).click(), `${samples}sample-backup.json`);
+  }
+  await save(page, `${dir}settings.png`, { fullPage: true });
 
-// Phone
+  // Phone
 
-const mobile = await session('en-GB', phone);
-await loadSamples(mobile.page, 'Load sample price lists');
-await mobile.page.getByRole('link', { name: /^Cleaning services/ }).click();
-await mobile.page.waitForSelector('.row-editor');
-await mobile.page.evaluate(() => document.querySelector('.categories')?.scrollIntoView());
-await mobile.page.evaluate(() => window.scrollBy(0, -150));
-await save(mobile.page, 'mobile-editor.png');
-await mobile.page.getByRole('tab', { name: 'Preview' }).click();
-await mobile.page.waitForSelector('.preview-page svg');
-await mobile.page.evaluate(() => window.scrollTo(0, 0));
-await save(mobile.page, 'mobile-preview.png');
+  const mobile = await session(text.locale, phone);
+  await loadSamples(mobile.page, text.loadSamples);
+  await mobile.page.getByRole('link', { name: text.cleaning }).click();
+  await mobile.page.waitForSelector('.row-editor');
+  await mobile.page.evaluate(() => document.querySelector('.categories')?.scrollIntoView());
+  await mobile.page.evaluate(() => window.scrollBy(0, -150));
+  await save(mobile.page, `${dir}mobile-editor.png`);
+  await mobile.page.getByRole('tab', { name: text.preview }).click();
+  await mobile.page.waitForSelector('.preview-page svg');
+  await mobile.page.evaluate(() => window.scrollTo(0, 0));
+  await save(mobile.page, `${dir}mobile-preview.png`);
+}
 
-// Finnish
-
-const fi = await session('fi-FI');
-await loadSamples(fi.page, 'Lataa esimerkkihinnastot');
-await fi.page.getByRole('link', { name: /^Siivouspalvelut/ }).click();
-await fi.page.waitForSelector('.preview-page svg');
-await save(fi.page, 'editor-fi.png');
-await downloadFrom(fi.page, () => fi.page.getByRole('button', { name: 'Vie PDF' }).click(), `${samples}siivouspalvelut-fi.pdf`);
-await downloadFrom(fi.page, () => fi.page.getByRole('button', { name: 'Vie CSV' }).click(), `${samples}siivouspalvelut-fi.csv`);
+for (const lang of languages) await takeSet(lang);
 
 for (const b of Object.values(browsers)) await b.close();
 if (problems.length) {

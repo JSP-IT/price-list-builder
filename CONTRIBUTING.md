@@ -55,7 +55,9 @@ or styles, and Docker smoke tests in local and server mode.
 - **Accessibility:** controls need visible labels or `aria-label`s, keyboard access and visible focus.
 - **Dependencies:** only add a dependency when it is clearly needed. Its licence must be on the allow list in
   `scripts/check-licenses.mjs`.
-- **Screenshots:** when the user interface changes visibly, update them with `scripts/screenshots.mjs`.
+- **Screenshots:** when the user interface changes visibly, update them with `scripts/screenshots.mjs`. One run
+  takes the English set into `docs/screenshots/` and the Finnish set into `docs/screenshots/fi/` with the same file
+  names; see the script's header for how to run it.
 
 ## Commit messages
 
