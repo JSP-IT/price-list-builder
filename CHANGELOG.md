@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-14
+
 ### Fixed
 
 - A static host (the release archives, nginx, `vite preview`) no longer answers the start-up mode check
@@ -16,6 +18,10 @@ All notable changes to this project are documented in this file. The format is b
 - The Finnish sample price lists are now the same as the English ones: the cleaning price list no longer has an
   extra sentence in its introduction, and the English list of the Finnish samples shows the same prices and notes as
   the Finnish list of the English samples (prices including VAT).
+
+### Changed
+
+- The README screenshots now also come in Finnish (`docs/screenshots/fi/`), taken by the same script run.
 
 ## [0.7.0] - 2026-12-13
 
@@ -146,7 +152,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.0...v0.5.1
