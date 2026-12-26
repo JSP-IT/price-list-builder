@@ -86,6 +86,25 @@ for (const [locale, name] of [['fi-FI', 'Hinnastotyökalu'], ['en-GB', 'Price Li
   });
 }
 
+for (const locale of ['fi-FI', 'en-GB']) {
+  test(`no page is wider than the screen (${locale})`, async ({ browser }) => {
+    const context = await browser.newContext({ locale, serviceWorkers: 'block' });
+    const page = await open(context);
+    const tooWide: string[] = [];
+    for (const path of ['/', '/templates', '/company', '/settings']) {
+      await page.goto(`${site.origin}/#${path}`);
+      await expect(page.locator(`header nav a[href="#${path}"]`)).toHaveAttribute('aria-current', 'page');
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        if (pageWidth > width) tooWide.push(`${path} is ${pageWidth} px wide at ${width} px`);
+      }
+    }
+    expect(tooWide).toEqual([]);
+    await context.close();
+  });
+}
+
 test('on a phone the menu is behind a button, with the keyboard too', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
   const page = await open(context);

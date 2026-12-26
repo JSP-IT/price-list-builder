@@ -337,6 +337,15 @@ main:focus {
   align-items: center;
 }
 
+/* A text longer than a phone's screen goes on two lines. */
+.button-row .button {
+  white-space: normal;
+}
+
+.button-row .button svg {
+  flex: none;
+}
+
 .button-row.center {
   justify-content: center;
 }
@@ -618,7 +627,7 @@ details.card[open] > summary {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -1141,10 +1150,15 @@ details.card[open] > summary {
 
 /* Settings */
 
+/* On the narrowest phones the table scrolls on its own, not the whole page. */
+.vat-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+
 .vat-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 0.75rem;
 }
 
 .vat-table th {
@@ -1165,9 +1179,19 @@ details.card[open] > summary {
   width: 8rem;
 }
 
+.vat-table td:nth-child(2) {
+  min-width: 7rem;
+}
+
 .vat-input {
   width: 5rem;
   text-align: right;
+}
+
+@media (max-width: 480px) {
+  .vat-table td:first-child {
+    width: auto;
+  }
 }
 
 .danger-zone {

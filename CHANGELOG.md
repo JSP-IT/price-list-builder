@@ -22,6 +22,8 @@ All notable changes to this project are documented in this file. The format is b
 - The header fits at every width. In server mode its parts were on top of each other on tablets and small laptops, and
   the last page of the menu was cut on phones. The menu is now on a row of its own when there is no room beside it,
   and behind a menu button on phones.
+- The settings page no longer scrolls sideways on narrow phones: a long button text goes on two lines, and the VAT rates
+  scroll on their own when they do not fit.
 
 ### Changed
 
