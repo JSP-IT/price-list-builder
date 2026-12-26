@@ -47,4 +47,4 @@ server workspace (96 production packages at v0.2.0, 98 at v0.7.0).
 The PDF export uses the standard PDF fonts (Helvetica, Times, Courier), which are referenced by name and not
 embedded, so no font license applies. The sample logo in `src/assets` was drawn for this project.
 
-Last reviewed for v0.7.1 (no new dependencies).
+Last reviewed for v0.7.2 (no new dependencies).
