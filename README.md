@@ -491,7 +491,7 @@ session has ended), the change stays visible with an explanation, and the app tr
 - `GET /api/suite/feed?date=YYYY-MM-DD&tz=<IANA zone>` gives the dashboard's "Today" feed the price lists created
   or changed during the day (up to now), with who did it, each linking to the price list. Without `date` and `tz`
   the day is today in the server's time zone. `mine` is `true` for what the person did themselves, which the
-  dashboard's **Only mine** shows.
+  dashboard's **Only my tasks** shows.
 - `GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>` gives the suite's calendars the dated things
   of up to 92 days, as the feed's agenda items. Price lists have no due dates (the validity period is text on the
   document), so the answer is always

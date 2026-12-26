@@ -17,7 +17,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- The dashboard's Today in JSP-IT Business Suite can show only your own changes of the price lists (**Only mine**).
+- The dashboard's Today in JSP-IT Business Suite can show only your own changes of the price lists (**Only my tasks**).
 - The page itself now carries the Content-Security-Policy, which lets it connect only to the address it came from. The
   protection holds also on web hosts that cannot send headers. A new test in a real browser goes through local mode
   and checks that nothing is sent anywhere.
