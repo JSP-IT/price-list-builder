@@ -1,32 +1,32 @@
 {
   "format": "price-list-builder-backup",
   "version": 1,
-  "exportedAt": "2026-12-05T20:18:59.278Z",
+  "exportedAt": "2026-12-26T14:41:54.364Z",
   "settings": {
     "language": "en",
     "vatRates": [
       {
-        "id": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+        "id": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
         "basisPoints": 2550,
         "label": "General rate"
       },
       {
-        "id": "78220722-0bad-449a-9587-1c9f25f37ffa",
+        "id": "318a7b3b-5a74-42ea-a7c2-afddc7527d63",
         "basisPoints": 1350,
         "label": "Food and restaurants"
       },
       {
-        "id": "bab7f93d-a17b-48ba-a755-08b6c3c0fe02",
+        "id": "6129df1d-13cf-4cfe-9e15-93f6f9a896bf",
         "basisPoints": 1000,
         "label": "Books, medicines, transport, accommodation"
       },
       {
-        "id": "6461d826-d619-4252-9648-3434afa3311c",
+        "id": "98e01233-a4e7-4b67-a08c-ffec3ebe838b",
         "basisPoints": 0,
         "label": "Zero rate"
       }
     ],
-    "defaultVatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+    "defaultVatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
     "defaultCurrency": "EUR",
     "defaultTemplateId": "builtin-classic"
   },
@@ -57,7 +57,7 @@
       "showVatColumn": false,
       "stripedRows": false,
       "showPageNumbers": true,
-      "id": "fc2a8b25-44aa-433d-95a9-dcf7ab1af046",
+      "id": "4bdd91e5-f675-4313-8165-906651931085",
       "name": "Modern (own)",
       "style": "modern",
       "font": "helvetica",
@@ -66,7 +66,7 @@
   ],
   "priceLists": [
     {
-      "id": "56df69b0-1564-4b01-a2bc-a6e5c1b3c35e",
+      "id": "8b4795c4-88a4-408a-b5ec-a5b080fca456",
       "name": "Cleaning services 2027",
       "title": "Cleaning services 2027",
       "intro": "Home cleaning, window cleaning and extras in the Helsinki region.",
@@ -80,131 +80,131 @@
       "priceDisplay": "gross",
       "categories": [
         {
-          "id": "279e37fd-fb39-4a21-acdb-becae37edcb9",
+          "id": "c4c7fd02-818f-4fe1-8867-7278452ef50f",
           "name": "Home cleaning",
           "description": "Our cleaners bring their own equipment and eco-labelled products.",
           "rows": [
             {
-              "id": "abe08304-d733-449d-a342-247344f831c6",
+              "id": "f6d757c3-29f7-45eb-9619-228390b2a41f",
               "name": "Regular cleaning",
               "description": "Vacuuming, dusting, kitchen and bathrooms.",
               "unit": "h",
               "price": 5200,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "f73b3449-7b18-4ea4-a658-f773eab7da8c",
+              "id": "1120bf4a-b160-45db-81de-71ee888466cd",
               "name": "Deep cleaning",
               "description": "Regular cleaning plus cabinet fronts, doors and skirting boards.",
               "unit": "h",
               "price": 5800,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "76551ca0-2129-4a08-8172-a32f43154d04",
+              "id": "fdc0f5bb-f713-4518-920e-468131f6452c",
               "name": "Move-out cleaning, 1-bedroom flat",
               "description": "All surfaces, cabinets inside, appliances and windows from inside.",
               "unit": "visit",
               "price": 29000,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": true
             },
             {
-              "id": "bef34364-bd8e-496f-a9eb-0db993761468",
+              "id": "7296493c-3794-48ba-b8ea-6e07b52d5325",
               "name": "Move-out cleaning, 2-bedroom flat",
               "description": "",
               "unit": "visit",
               "price": 38000,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": true
             }
           ]
         },
         {
-          "id": "86f296f6-d834-4822-8921-87fb2cd44263",
+          "id": "9be235b7-024a-4f1d-91ee-4129898dc2c8",
           "name": "Window cleaning",
           "description": "",
           "rows": [
             {
-              "id": "e7cc2b25-5a10-46e6-996a-315c274ae2cb",
+              "id": "8e1ce5dd-fa4c-4aba-88dc-99599176cd40",
               "name": "Window cleaning, apartment",
               "description": "Inside, outside and between the panes.",
               "unit": "window",
               "price": 1800,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "118046fc-1e78-496f-847c-b4dff96e293c",
+              "id": "89980b7c-7d99-4a1f-b42f-d63b36254e89",
               "name": "Window cleaning, house",
               "description": "",
               "unit": "window",
               "price": 2200,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "55d416b3-c7d2-49d2-8e90-292620c71a21",
+              "id": "94a23d14-ef63-45c0-9762-749f32808a53",
               "name": "Balcony glazing",
               "description": "",
               "unit": "pane",
               "price": 950,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         },
         {
-          "id": "118602f6-9cf9-4a98-b62b-12ab05949138",
+          "id": "7c0b7478-9e47-4795-be61-47a507117359",
           "name": "Extras",
           "description": "",
           "rows": [
             {
-              "id": "db8fe59d-e2ec-4c77-af74-f7d88b0101ec",
+              "id": "c2641efd-2278-408e-b1ae-e9f1660edc3d",
               "name": "Oven and cooker hood cleaning",
               "description": "",
               "unit": "visit",
               "price": 6900,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "41e3b384-3ed6-4062-85f3-d76bed0c1fa6",
+              "id": "a884bed4-c547-4062-a600-38e5f72b42b0",
               "name": "Fridge cleaning",
               "description": "",
               "unit": "visit",
               "price": 3900,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "39c49562-e22e-49c1-9f3d-0fd9a8e94165",
+              "id": "891386f8-9dd1-43fa-8a7f-534bc5f290b1",
               "name": "Fabric sofa cleaning",
               "description": "Wet cleaning; drying time about 6 hours.",
               "unit": "seat",
               "price": 4500,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "d44f38d7-e493-4ae2-8562-1b4a5457bbb6",
+              "id": "03509603-ca81-40c8-beb4-3c150cd54f32",
               "name": "Key holding",
               "description": "",
               "unit": "month",
               "price": 600,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         }
       ],
-      "createdAt": "2026-12-05T20:18:53.852Z",
-      "updatedAt": "2026-12-05T20:18:53.852Z"
+      "createdAt": "2026-12-26T14:41:47.919Z",
+      "updatedAt": "2026-12-26T14:41:47.919Z"
     },
     {
-      "id": "8aef85ca-289f-4aaf-b83e-081fe2db7841",
+      "id": "576b785a-b3f1-4ef3-a281-6647d9b4b5d3",
       "name": "Property maintenance for businesses",
       "title": "Property maintenance price list",
       "intro": "Prices for housing companies and businesses. Contract customers get a fixed monthly price on request.",
@@ -218,131 +218,131 @@
       "priceDisplay": "both",
       "categories": [
         {
-          "id": "cc1e9755-e144-45c9-85c3-feaf73635aed",
+          "id": "a1221c41-3ccc-4297-91cb-0d49ab1c41cf",
           "name": "Property maintenance",
           "description": "Work for contract customers is done on weekdays 7 am – 4 pm.",
           "rows": [
             {
-              "id": "fa49e68d-ad7f-4ac3-88e2-577108b3e918",
+              "id": "dff0ec1b-6fc7-40e5-b6a9-08c005ab4065",
               "name": "Caretaker work",
               "description": "",
               "unit": "h",
               "price": 5800,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "c5ab41e8-7363-4d1a-b86b-f7f0b5e3c970",
+              "id": "e69a752b-1535-478b-a06f-1713fcc2ce89",
               "name": "Repairs, contract customer",
               "description": "Taps, locks and light fittings.",
               "unit": "h",
               "price": 6200,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "102690be-0d30-4c6c-b9e5-21666f8e77d0",
+              "id": "646f93a7-0a00-40e3-bd24-0e8b82ec5f12",
               "name": "Heating room inspection",
               "description": "",
               "unit": "visit",
               "price": 8500,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "7c783814-4e3a-4272-a795-4b5a9ce4a004",
+              "id": "6855cb90-f97c-41aa-803a-2ba55e4dcce5",
               "name": "Ventilation filter change",
               "description": "Price without the filter.",
               "unit": "pc",
               "price": 2400,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         },
         {
-          "id": "1a992d3c-a730-477e-a578-86e2d9ad9e89",
+          "id": "922cd0b4-a389-476f-8bb3-1bd65591dd77",
           "name": "Outdoor areas",
           "description": "",
           "rows": [
             {
-              "id": "7ee51aea-129c-41ff-8329-92f1a726131d",
+              "id": "57b7c17d-39c9-4dc1-81fc-3c74e0847d94",
               "name": "Snow clearing by tractor",
               "description": "",
               "unit": "h",
               "price": 9500,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "7fcf58b1-1fcd-4619-9c51-fc1acff209cb",
+              "id": "f6c7c494-8f1c-431b-bcda-ee3c3d6a0582",
               "name": "Snow clearing by hand",
               "description": "",
               "unit": "h",
               "price": 5200,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "28575891-4b70-4bf4-a643-1296dd488340",
+              "id": "3387ea3b-3fd5-40e7-b632-d3633f491d5b",
               "name": "Gritting",
               "description": "Includes the grit.",
               "unit": "visit",
               "price": 4500,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "9cab6ae0-533f-4b80-9308-96f890dd7c8e",
+              "id": "fe16b036-4f89-4eae-962c-f27a008b2da8",
               "name": "Lawn mowing",
               "description": "",
               "unit": "h",
               "price": 5600,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         },
         {
-          "id": "c3c5c602-badd-470d-a6a7-c3faa411855b",
+          "id": "5d44af15-ea40-48f9-a243-c10e232b55a9",
           "name": "On-call service",
           "description": "Available around the clock, weekends included.",
           "rows": [
             {
-              "id": "00188480-5a08-4ba4-bb80-190927b3f69b",
+              "id": "eacb5603-ec2a-4d06-970c-6af8a3f8d442",
               "name": "Call-out on weekdays 4 pm – 10 pm",
               "description": "",
               "unit": "visit",
               "price": 12000,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "52a96ce4-b7bc-47c2-9b1d-b94b9e8122f6",
+              "id": "7f7782b9-8800-45b3-b9cf-7a76fe19c56d",
               "name": "Call-out at night and at weekends",
               "description": "",
               "unit": "visit",
               "price": 18000,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "9a38777e-8e92-4ce4-b8e4-471ab8ccc9e2",
+              "id": "c1dcd01f-f217-462c-b0a0-4135369aab42",
               "name": "Extra hour during a call-out",
               "description": "",
               "unit": "h",
               "price": 7800,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         }
       ],
-      "createdAt": "2026-12-05T20:18:53.853Z",
-      "updatedAt": "2026-12-05T20:18:53.853Z"
+      "createdAt": "2026-12-26T14:41:47.918Z",
+      "updatedAt": "2026-12-26T14:41:47.918Z"
     },
     {
-      "id": "a093e4ab-2c58-4fbc-a52c-af5d5020436e",
+      "id": "b8b48380-537a-4f25-984e-84e70b7fd0ff",
       "name": "Siivouspalvelut 2027 (suomeksi)",
       "title": "Siivouspalvelut 2027",
       "intro": "Kotisiivous, ikkunanpesu ja lisäpalvelut pääkaupunkiseudulla.",
@@ -356,128 +356,128 @@
       "priceDisplay": "gross",
       "categories": [
         {
-          "id": "4da8fc35-7455-481f-bcb2-0cddb926d621",
+          "id": "36c00a96-5748-4722-9fdf-c761b56fa42c",
           "name": "Kotisiivous",
           "description": "Siivoojamme tuovat mukanaan välineet ja ympäristömerkityt aineet.",
           "rows": [
             {
-              "id": "234d0df8-f233-409c-a332-d5065409a607",
+              "id": "a1459ada-a9fc-418a-9f1e-ff4c3cc04c2c",
               "name": "Ylläpitosiivous",
               "description": "Imurointi, pintojen pyyhintä, keittiö ja märkätilat.",
               "unit": "h",
               "price": 5200,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "e7f48072-3ce7-445b-8024-416010feb5ce",
+              "id": "203ec790-d62b-4598-9cff-ed7f0cd26b3f",
               "name": "Perusteellinen siivous",
               "description": "Ylläpitosiivouksen lisäksi kaapistojen ulkopinnat, ovet ja listat.",
               "unit": "h",
               "price": 5800,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "24606934-731d-409b-9931-553ea31a3b86",
+              "id": "282f4c52-0dc4-451f-88fb-d9a7050a2831",
               "name": "Muuttosiivous, kaksio",
               "description": "Kaikki pinnat, kaapit sisältä, kodinkoneet ja ikkunat sisäpuolelta.",
               "unit": "kerta",
               "price": 29000,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": true
             },
             {
-              "id": "58d97a5e-a1d2-4109-9723-7406f45d0153",
+              "id": "bb9b718a-6112-4f3a-b1c2-a4dca3b4176a",
               "name": "Muuttosiivous, kolmio",
               "description": "",
               "unit": "kerta",
               "price": 38000,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": true
             }
           ]
         },
         {
-          "id": "6a2e0488-1378-4c5e-8bec-0d4861e37172",
+          "id": "24009448-7a07-4edf-aa5b-f21d81af575a",
           "name": "Ikkunanpesu",
           "description": "",
           "rows": [
             {
-              "id": "1283ad3d-7bc8-41a4-a2a6-bb2951d9aa67",
+              "id": "50a8ed0a-4ad1-4245-a051-33053f58900b",
               "name": "Ikkunanpesu, kerrostalo",
               "description": "Sisä- ja ulkopinnat sekä välit.",
               "unit": "ikkuna",
               "price": 1800,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "6bd4fe1d-2bbb-4028-a5e7-96fba3b145ce",
+              "id": "41292bb1-eb22-46b9-9a62-3016f3094a15",
               "name": "Ikkunanpesu, omakotitalo",
               "description": "",
               "unit": "ikkuna",
               "price": 2200,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "7848a268-b13e-42ce-a1dc-af55a3648ea9",
+              "id": "06e599e7-bb0e-4c92-b058-d8a1e1c09a51",
               "name": "Parvekelasien pesu",
               "description": "",
               "unit": "lasi",
               "price": 950,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         },
         {
-          "id": "a8e6fd4f-7e5d-433e-9324-f02768cef60f",
+          "id": "ed5b625d-be18-4206-a19e-cfbf33fcb02e",
           "name": "Lisäpalvelut",
           "description": "",
           "rows": [
             {
-              "id": "1ecfc4ea-1492-4783-99a3-d930b236f7c7",
+              "id": "466129d3-bb33-4bab-beb3-d3366cfe5bf5",
               "name": "Uunin ja liesituulettimen puhdistus",
               "description": "",
               "unit": "kerta",
               "price": 6900,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "668ce120-9f41-49a2-9032-8e051d3d9a11",
+              "id": "67283439-d05a-445b-961a-71b00df293d4",
               "name": "Jääkaapin pesu",
               "description": "",
               "unit": "kerta",
               "price": 3900,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "d94228c5-bab7-42a1-bca2-a42acbbe713d",
+              "id": "ae8f85bb-5dcc-483f-bf27-6c1ff49585b6",
               "name": "Tekstiilisohvan pesu",
               "description": "Märkäpesu, kuivumisaika noin 6 tuntia.",
               "unit": "istuin",
               "price": 4500,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             },
             {
-              "id": "61de4615-7b91-4259-9393-928aa3933e05",
+              "id": "72646362-c18c-4eb2-92ae-753e13c5e48a",
               "name": "Avainten säilytys",
               "description": "",
               "unit": "kk",
               "price": 600,
-              "vatRateId": "0baa5e79-527b-410b-a6b6-d3350be9edb8",
+              "vatRateId": "cd03197a-0997-4bd3-82be-6f48d561ba5e",
               "fromPrice": false
             }
           ]
         }
       ],
-      "createdAt": "2026-12-05T20:18:53.854Z",
-      "updatedAt": "2026-12-05T20:18:53.854Z"
+      "createdAt": "2026-12-26T14:41:47.917Z",
+      "updatedAt": "2026-12-26T14:41:47.917Z"
     }
   ]
 }
