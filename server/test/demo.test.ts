@@ -109,7 +109,7 @@ describe('suite demo data', () => {
     expect(me).toMatchObject({ demo: 0, disabled: 0, oidc_subject: 'sub-admin' });
     const people = t.db.prepare('SELECT name, email, oidc_subject, disabled FROM users WHERE demo = 1 ORDER BY name').all();
     expect(people).toEqual([
-      { name: 'Anna Korhonen', email: 'anna.korhonen@demo.invalid', oidc_subject: null, disabled: 1 },
+      { name: 'Anna Mäkinen', email: 'anna.makinen@demo.invalid', oidc_subject: null, disabled: 1 },
       { name: 'Juha Nieminen', email: 'juha.nieminen@demo.invalid', oidc_subject: null, disabled: 1 },
       { name: 'Maija Virtanen', email: 'maija.virtanen@demo.invalid', oidc_subject: null, disabled: 1 },
     ]);
