@@ -1,4 +1,4 @@
-// Moving the organisation's data to another JSP-IT Business Suite installation: the export document of GET
+// Moving the organisation's data to another Business Suite installation: the export document of GET
 // /api/suite/export and its import with POST /api/suite/import (integration contract version 1).
 //
 // `data` is the backup format (src/io/backup.ts) without the personal language, and every record carries the users

@@ -1,4 +1,4 @@
-// The same file as in the other browser apps of JSP-IT Business Suite (Business Calendar has it in JavaScript).
+// The same file as in the other browser apps of Business Suite (Business Calendar has it in JavaScript).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';

@@ -1,4 +1,4 @@
-// The suite bar of JSP-IT Business Suite (server mode with SUITE_URL and single sign-on): a bell with the person's
+// The suite bar of Business Suite (server mode with SUITE_URL and single sign-on): a bell with the person's
 // unread notifications in the header, and the administrators' messages as banners under the
 // header. The page asks this app's own server (/api/suite-bar), which asks the dashboard with the person's token; the
 // browser never gets the token. On any error nothing is shown, and the link back to the dashboard stays as it is.

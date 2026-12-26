@@ -1,4 +1,4 @@
-// Single sign-on and the JSP-IT Business Suite endpoints (integration contract version 1): summary, feed, agenda,
+// Single sign-on and the Business Suite endpoints (integration contract version 1): summary, feed, agenda,
 // demo data, the catalog of priced rows for the other apps, and the export and import that move the data to another
 // installation.
 import { timingSafeEqual } from 'node:crypto';
@@ -68,7 +68,7 @@ function sameString(a: string, b: string): boolean {
 }
 
 /**
- * Signing out of JSP-IT Business Suite, or of any app of it, ends this app's sessions too: the provider (Keycloak) posts
+ * Signing out of Business Suite, or of any app of it, ends this app's sessions too: the provider (Keycloak) posts
  * a signed logout token here, usually at the app's internal address (OpenID Connect Back-Channel Logout 1.0). The
  * signature is the authorization, so there are no cookies and no CSRF header. No rate limit either: the provider is one
  * address for everyone, and refusing it would leave people signed in.
@@ -181,7 +181,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
   });
 
   /**
-   * The person behind a JSP-IT Business Suite request, from the provider's bearer access token: linked like at sign-in,
+   * The person behind a Business Suite request, from the provider's bearer access token: linked like at sign-in,
    * with the role from the token. Answers 401, 403 or 503 itself and then returns null.
    */
   const suitePerson = async (req: FastifyRequest, reply: FastifyReply): Promise<{ lang: Language; userId: number; role: Role } | null> => {
@@ -213,7 +213,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     return { lang: pickLang(req.headers['accept-language']), userId: link.userId, role };
   };
 
-  /** Numbers for the JSP-IT Business Suite dashboard, for a bearer access token of the provider. */
+  /** Numbers for the Business Suite dashboard, for a bearer access token of the provider. */
   app.get('/api/suite/summary', async (req, reply) => {
     const person = await suitePerson(req, reply);
     if (!person) return reply;
@@ -306,7 +306,7 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     });
   });
 
-  // Moving to another JSP-IT Business Suite installation: all own data out, and into an empty app. Administrators
+  // Moving to another Business Suite installation: all own data out, and into an empty app. Administrators
   // only. The person is checked before the (possibly large) body of an import is read.
   const admins = new WeakMap<FastifyRequest, { userId: number; lang: Language }>();
   const adminFirst = async (req: FastifyRequest, reply: FastifyReply) => {

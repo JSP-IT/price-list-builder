@@ -1,5 +1,5 @@
 // The server: the built web client with the security headers that nginx used to send, and in server mode the API,
-// single sign-on, the JSP-IT Business Suite endpoints and the suite bar.
+// single sign-on, the Business Suite endpoints and the suite bar.
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';

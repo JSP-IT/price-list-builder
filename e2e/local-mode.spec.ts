@@ -1,5 +1,5 @@
 // Local mode is a guarantee: nothing leaves the browser. This goes through the main work on the production build, served
-// by a plain static web server, and records every request (integration contract of JSP-IT Business Suite, "Local mode").
+// by a plain static web server, and records every request (integration contract of Business Suite, "Local mode").
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';

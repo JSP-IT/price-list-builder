@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/JSP-IT/price-list-builder)](https://github.com/JSP-IT/price-list-builder/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Price List Builder also works on its own, as described below.
+> **Part of [Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Price List Builder also works on its own, as described below.
 
 Create **professional price lists** for your products and services in the browser. Organise rows into
 **categories**, enter prices **including or excluding VAT** with your own **VAT rates**, add your **company details
@@ -65,7 +65,7 @@ browser. An organisation can also share them on its own server with single sign-
 - **Command-line tool** (from version 0.8.0) that makes the same PDF from a backup and a CSV file of new prices, for example
   in a monthly scheduled job.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
-  two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
+  two people change the same price list, numbers and the day's activity for the Business Suite dashboard,
   a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations and tells
   when a price has changed since),
   removable example data for trying the suite, the suite's export and import for moving the data to another
@@ -104,7 +104,7 @@ or, from a clone of this repository, `docker compose up -d --build`.
 Open http://localhost:8080 (set `PORT=9000` to use another port). Without any settings the container runs in local
 mode; for shared data with single sign-on see [Server mode](#server-mode).
 
-**From a release:** download `price-list-builder-v0.7.2.zip` from the
+**From a release:** download `price-list-builder-v0.8.0.zip` from the
 [releases](https://github.com/JSP-IT/price-list-builder/releases), check it against `SHA256SUMS` and copy the
 contents to any static web server (see [Deployment](#deployment)).
 
@@ -152,7 +152,7 @@ where everything stays in your own browser; the server that serves the page only
 | Offline | Partially supported | A page that is already open goes on working and saving in local mode. Opening or reloading the page needs the web server: there is no offline start, by design. |
 | Isolated | Partially supported **from version 0.8.0** | Local mode makes no outbound connections, and `ISOLATED_MODE=true` makes sure that a container stays that way. The shared server mode needs single sign-on, so it cannot be isolated. |
 | Headless | Supported **from version 0.8.0** | A command-line tool makes the PDF from a backup and a CSV file. See [PDF price lists from the command line](#pdf-price-lists-from-the-command-line). |
-| Suite-integrated | Supported | Optional, in server mode as a part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). See [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications). |
+| Suite-integrated | Supported | Optional, in server mode as a part of [Business Suite](https://github.com/JSP-IT/jsp-business-suite). See [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications). |
 
 | | Local mode | Server mode |
 |---|---|---|
@@ -209,9 +209,9 @@ data.
 | Application | Integration | Data exchanged | Requirements |
 |---|---|---|---|
 | [Quotation Calculator](https://github.com/JSP-IT/quotation-calculator) | Price list rows for quotations | **Out:** name, description, unit, price, currency, VAT rate and a link to the price list. Nothing comes back. | Both in the same suite; `SUITE_CATALOG_URL` in Quotation Calculator, nothing here |
-| [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard | Numbers and the day's changes | **Out:** the number of price lists, of those changed lately and of those without rows, and who created or changed a list today | Single sign-on of the suite |
-| JSP-IT Business Suite dashboard | Notification bell and administrators' messages | **In:** the person's number of unread notifications, the messages and the person's language. **Out:** that a message was dismissed, and the language the person chose here | `SUITE_URL` |
-| JSP-IT Business Suite dashboard | Example data, and moving to another installation | **Out:** all shared data, when an administrator exports it. **In:** the same data, or the example data | The `admin` role |
+| [Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard | Numbers and the day's changes | **Out:** the number of price lists, of those changed lately and of those without rows, and who created or changed a list today | Single sign-on of the suite |
+| Business Suite dashboard | Notification bell and administrators' messages | **In:** the person's number of unread notifications, the messages and the person's language. **Out:** that a message was dismissed, and the language the person chose here | `SUITE_URL` |
+| Business Suite dashboard | Example data, and moving to another installation | **Out:** all shared data, when an administrator exports it. **In:** the same data, or the example data | The `admin` role |
 | Any program | Files | **Out:** PDF, CSV and JSON backup. **In:** CSV rows and JSON backup | None; works also in local mode |
 
 - **Quotation Calculator:** a cleaning company raises the price of window cleaning in its price list. In Quotation
@@ -238,7 +238,7 @@ local mode, so there are no integrations at all.
 
 **Limitations:** the price lists' validity period is text on the document, so Price List Builder has nothing to show
 in the suite's calendars. It has no notifications of its own. The technical details are in
-[JSP-IT Business Suite dashboard](#jsp-it-business-suite-dashboard) and
+[Business Suite dashboard](#business-suite-dashboard) and
 [Catalog for other apps](#catalog-for-other-apps), and how the suite's apps are connected in
 [App connections](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/app-connections.md).
 
@@ -362,7 +362,7 @@ The sample company, names and contact details are invented.
 ## Server mode
 
 In server mode the application works like the other server apps of
-[JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
+[Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
 sign-on, and the price lists, templates, company details, logo and business settings are stored on the server in
 SQLite and shared by everyone who may use the app. The container image does both: without `OIDC_ISSUER` it runs in
 local mode, with `OIDC_ISSUER` it runs in server mode.
@@ -374,7 +374,7 @@ therefore keep working on any static host.
 
 ### Running it
 
-In JSP-IT Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
+In Business Suite this is set up for you: the suite registers the app at its Keycloak and passes the settings.
 To run it yourself, register the app at your OpenID Connect provider (Keycloak, Microsoft Entra ID or any standard
 provider) as a confidential client with:
 
@@ -438,7 +438,7 @@ All settings are environment variables. None is needed in local mode.
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
 | `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `Business Suite`. |
-| `SUITE_URL` | – | Address of the JSP-IT Business Suite dashboard, linked from the app's header. With single sign-on it also switches on the suite's notification bell and messages. See [Notifications and messages in the suite](#notifications-and-messages-in-the-suite). |
+| `SUITE_URL` | – | Address of the Business Suite dashboard, linked from the app's header. With single sign-on it also switches on the suite's notification bell and messages. See [Notifications and messages in the suite](#notifications-and-messages-in-the-suite). |
 | `SUITE_INTERNAL_URL` | `SUITE_URL` | The dashboard's address as the app's server reaches it, for example inside the suite's network. Used only with `SUITE_URL`. |
 | `DATABASE_PATH` | `/data/price-list-builder.db` | The SQLite database, created on first start. Not used in local mode. |
 | `COOKIE_SECURE` | `true` in the image | Mark the session cookie `Secure`. Set to `false` only when people use the app over plain HTTP on another address than `localhost`. |
@@ -473,7 +473,7 @@ every sign-in. With several roles the most privileged one counts.
 
 A person without any of the three roles gets a "no access" page. The server checks the role on every request; the
 web page only hides or disables what the role may not do. The interface language is personal and kept in each
-person's browser; with `SUITE_URL` it is the one the person has chosen in JSP-IT Business Suite, and choosing another in
+person's browser; with `SUITE_URL` it is the one the person has chosen in Business Suite, and choosing another in
 the app changes it in the whole suite.
 
 When two people change the same price list at the same time, the second save is refused, and that person's page
@@ -493,7 +493,7 @@ session has ended), the change stays visible with an explanation, and the app tr
   `docker compose exec price-list-builder node -e "new (require('node:sqlite').DatabaseSync)('/data/price-list-builder.db').exec(\"VACUUM INTO '/data/backup.db'\")"`.
   To restore, stop the app and replace the database file (remove the `-wal` and `-shm` files next to it).
 
-### JSP-IT Business Suite dashboard
+### Business Suite dashboard
 
 - `GET /api/suite/summary` gives the dashboard the number of price lists, the number changed in the last 30 days
   and the number without any rows (a warning when there are some), each linking to the price lists.
@@ -643,7 +643,7 @@ The web page's own **Load sample price lists** button is unchanged: its lists ar
 
 #### Moving to another suite installation
 
-JSP-IT Business Suite moves all its apps' data from one installation to another (for example from a hosted suite to
+Business Suite moves all its apps' data from one installation to another (for example from a hosted suite to
 the organisation's own server) with one export and one import, which the suite's dashboard runs for every app.
 Price List Builder takes part with all its shared data and its users; see the
 [suite's README](https://github.com/JSP-IT/jsp-business-suite#readme). In local mode there is nothing on the server

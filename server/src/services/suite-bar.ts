@@ -1,4 +1,4 @@
-// The suite bar of JSP-IT Business Suite: the person's number of unread notifications and the administrators' messages,
+// The suite bar of Business Suite: the person's number of unread notifications and the administrators' messages,
 // from the dashboard's GET /api/suite-bar, asked by this server with the person's own access token (integration
 // contract version 1, "Suite bar"). The web client asks this app's own routes; the token never reaches the browser.
 //
@@ -180,7 +180,7 @@ export class SuiteBar {
     const res = await this.call('GET', '/api/suite-bar', accessToken, lang, log);
     if (res?.status !== 200) return null;
     const bar = parseBar(res.body, this.suiteUrl, lang);
-    if (!bar) log?.warn({ url: this.url }, 'JSP-IT Business Suite dashboard sent a suite bar of the wrong shape');
+    if (!bar) log?.warn({ url: this.url }, 'Business Suite dashboard sent a suite bar of the wrong shape');
     return bar;
   }
 
@@ -202,12 +202,12 @@ export class SuiteBar {
       });
       if (res.status !== 200) {
         void res.body?.cancel().catch(() => {});
-        if (res.status !== 204) log?.warn({ url: this.url, status: res.status }, 'JSP-IT Business Suite dashboard refused a suite bar call');
+        if (res.status !== 204) log?.warn({ url: this.url, status: res.status }, 'Business Suite dashboard refused a suite bar call');
         return { status: res.status };
       }
       return { status: 200, body: await readJson(res) };
     } catch (err) {
-      log?.warn({ url: this.url, reason: err instanceof Error ? err.name : 'error' }, 'JSP-IT Business Suite dashboard not reachable');
+      log?.warn({ url: this.url, reason: err instanceof Error ? err.name : 'error' }, 'Business Suite dashboard not reachable');
       return null;
     }
   }
