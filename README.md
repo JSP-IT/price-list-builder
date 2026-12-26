@@ -514,7 +514,7 @@ role in the app; the person is linked like at sign-in. See the suite's
 
 ### Notifications and messages in the suite
 
-With `SUITE_URL` and single sign-on, the header has a **bell** next to the link back to the suite dashboard. It links
+With `SUITE_URL` and single sign-on, the header starts with a link back to the suite dashboard and has a **bell**. It links
 to the dashboard's notification panel and shows the number of the person's unread notifications from all the apps
 of the suite (`99+` above 99); screen readers hear it as "Notifications, 3 unread". When the number grows while the
 page is open, a polite announcement says so. The suite administrators' **messages** (a service break, a new

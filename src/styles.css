@@ -174,7 +174,7 @@ main:focus {
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  height: var(--header-h);
+  min-height: var(--header-h);
   padding: 0 1.25rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -182,6 +182,7 @@ main:focus {
 
 .brand {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.6rem;
   font-weight: 700;
@@ -203,8 +204,7 @@ main:focus {
 .main-nav {
   display: flex;
   gap: 0.25rem;
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
 }
 
 .main-nav a {
@@ -233,6 +233,7 @@ main:focus {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .save-status {
@@ -247,6 +248,7 @@ main:focus {
 .save-status.error {
   color: var(--danger);
   font-weight: 600;
+  white-space: normal;
 }
 
 .language-select {
@@ -1287,6 +1289,7 @@ details.card[open] > summary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -1302,13 +1305,25 @@ details.card[open] > summary {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  min-height: 34px;
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
 }
 
-.suite-link:hover {
+.suite-link:hover,
+.suite-link:focus-visible {
   color: var(--text);
+  text-decoration: underline;
+}
+
+/* Shown on narrow screens only, see "The header, from wide to narrow". */
+.menu-button,
+.suite-short {
+  display: none;
 }
 
 /* The suite bar: the bell with the unread count, and the administrators' messages under the header. */
@@ -1319,6 +1334,8 @@ details.card[open] > summary {
   place-items: center;
   width: 34px;
   height: 34px;
+  /* Room for the count beside the bell, so that it never covers the next item. */
+  margin-right: 0.4rem;
   border-radius: 8px;
   color: var(--muted);
   flex: none;
@@ -1419,6 +1436,106 @@ details.card[open] > summary {
   justify-self: start;
 }
 
+/* The header, from wide to narrow. The widths come from the longest texts: an administrator in Finnish. The words of
+   the save status and the person's name go first (screen readers still hear them), then the menu moves to a row of its
+   own, and then behind the menu button. Nothing scrolls sideways. */
+
+@media (max-width: 1560px) {
+  .app-header-server .save-status .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1360px), (max-width: 880px) {
+  .user-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --header-h: 100px;
+  }
+
+  .app-header {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0 0.75rem;
+  }
+
+  .main-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .header-tools {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --header-h: 56px;
+  }
+
+  .menu-button {
+    display: inline-grid;
+  }
+
+  .main-nav {
+    display: none;
+  }
+
+  .main-nav.open {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .suite-long {
+    display: none;
+  }
+
+  .suite-short {
+    display: inline;
+  }
+}
+
+/* Phones: the tools on a row of their own. */
+@media (max-width: 560px) {
+  :root {
+    --header-h: 96px;
+  }
+
+  .header-tools {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header {
+    column-gap: 0.5rem;
+  }
+
+  .brand-mark {
+    display: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .templates {
     grid-template-columns: 200px minmax(0, 1fr);
@@ -1489,37 +1606,8 @@ details.card[open] > summary {
 }
 
 @media (max-width: 760px) {
-  :root {
-    --header-h: 104px;
-  }
-
-  .app-header {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: var(--header-h);
-    gap: 0.25rem 0.75rem;
-    padding: 0.5rem 0.75rem 0;
-  }
-
-  .main-nav {
-    order: 3;
-    flex-basis: 100%;
-    overflow-x: auto;
-    padding-bottom: 0.4rem;
-  }
-
-  .main-nav a {
-    padding: 0.4rem 0.6rem;
-  }
-
-  .header-tools {
-    margin-left: auto;
-  }
-
   .save-status .label,
-  .editor-actions .label,
-  .suite-link .label,
-  .user-name {
+  .editor-actions .label {
     display: none;
   }
 
