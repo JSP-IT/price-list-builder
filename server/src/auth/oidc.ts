@@ -3,7 +3,7 @@
 // summary endpoint (jose). See the suite's integration contract, version 1.
 import { randomBytes } from 'node:crypto';
 import * as oidc from 'openid-client';
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload, type JWTVerifyResult } from 'jose';
 import type { OidcConfig } from '../config.ts';
 
 /** A person as the provider describes them in a verified token. */
@@ -18,6 +18,11 @@ export interface Identity {
 
 /** The provider could not be reached (discovery failed); the person should try again later. */
 export class OidcUnavailableError extends Error {}
+
+/** A logout token that is not valid; the message tells why and holds nothing of the token's contents. */
+export class LogoutTokenError extends Error {}
+
+const LOGOUT_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
 
 /** The provider refused a refresh token (expired, revoked or used already): only signing in again helps. */
 export class RefreshRefusedError extends Error {}
@@ -202,20 +207,55 @@ export class OidcClient {
     }
   }
 
-  /** Checks a bearer access token: signature, issuer, expiry and that its audience includes this app's client. */
-  async verifyAccessToken(token: string): Promise<Identity> {
+  /** Checks a token of the provider: signature, issuer, expiry and that its audience includes this app's client. */
+  private async verify(token: string, requiredClaims: string[], maxTokenAge?: string): Promise<JWTVerifyResult> {
     const config = await this.discover();
     const metadata = config.serverMetadata();
     if (!metadata.jwks_uri) throw new OidcUnavailableError('The provider publishes no jwks_uri');
+    // Kept, so an unknown key id makes the app fetch the keys again at most every 30 seconds.
     this.jwks ??= createRemoteJWKSet(new URL(metadata.jwks_uri));
-    const { payload } = await jwtVerify(token, this.jwks, {
+    return jwtVerify(token, this.jwks, {
       issuer: metadata.issuer,
       audience: this.settings.clientId,
       algorithms: ACCESS_TOKEN_ALGORITHMS,
-      requiredClaims: ['exp', 'sub'],
+      requiredClaims,
       clockTolerance: 30,
+      ...(maxTokenAge ? { maxTokenAge } : {}),
     });
+  }
+
+  /** Checks a bearer access token and returns the person. */
+  async verifyAccessToken(token: string): Promise<Identity> {
+    const { payload } = await this.verify(token, ['exp', 'sub']);
     return identityFromClaims(payload, this.settings.clientId);
+  }
+
+  /**
+   * Checks a logout token (OpenID Connect Back-Channel Logout 1.0) and returns the provider's session it ends, or the
+   * person when it names no session. The required event and the refused nonce keep ID and access tokens out. Throws
+   * LogoutTokenError when the token is not valid and OidcUnavailableError when the provider's keys cannot be fetched.
+   */
+  async verifyLogoutToken(token: string): Promise<{ sid: string; subject: string }> {
+    let payload: JWTPayload;
+    try {
+      // The age also refuses a token that is dated in the future.
+      ({ payload } = await this.verify(token, ['exp', 'iat'], '1h'));
+    } catch (err) {
+      if (err instanceof OidcUnavailableError) throw err;
+      const { JOSEError, JWKSInvalid, JWKSTimeout } = errors;
+      // The plain JOSEError is jose's "the key set did not answer 200"; anything else that is not jose's is the network.
+      if (!(err instanceof JOSEError) || err.code === JOSEError.code || err instanceof JWKSTimeout || err instanceof JWKSInvalid) {
+        throw new OidcUnavailableError('The keys of the provider cannot be fetched');
+      }
+      throw new LogoutTokenError(err.message);
+    }
+    const events = payload.events as Record<string, unknown> | null | undefined;
+    const event = typeof events === 'object' ? events?.[LOGOUT_EVENT] : undefined;
+    if (typeof event !== 'object' || event === null) throw new LogoutTokenError('not a logout token');
+    if ('nonce' in payload) throw new LogoutTokenError('a logout token has no nonce');
+    const { sid = '', sub = '' } = payload;
+    if (typeof sid !== 'string' || typeof sub !== 'string' || !(sid || sub)) throw new LogoutTokenError('no session or person');
+    return { sid, subject: sub };
   }
 
   /** The provider's sign-out address with the ID token as a hint, or null if the provider has none. */

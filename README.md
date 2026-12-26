@@ -380,7 +380,10 @@ provider) as a confidential client with:
 - redirect URI `PUBLIC_URL/auth/oidc/callback` and post-logout redirect URI `PUBLIC_URL/`;
 - PKCE (`S256`) and the scopes `openid profile email`;
 - the person's roles for the client in the claim `resource_access.<client id>.roles` (Keycloak's client roles):
-  `viewer`, `editor` or `admin`.
+  `viewer`, `editor` or `admin`;
+- for signing out everywhere at once, the back-channel logout URL `<address>/auth/oidc/backchannel-logout` with the
+  session id included (in Keycloak, **Backchannel logout session required**), where `<address>` is one at which the
+  provider reaches this app: `PUBLIC_URL`, or an internal address such as `http://pricelists:8080`.
 
 Then run the image with the settings and a volume for the database, behind a reverse proxy that serves HTTPS:
 
@@ -452,6 +455,10 @@ straight to the provider and back to the page the person wanted, so a person alr
 without a click. After signing out (which also ends the session at the provider) the app shows "You have signed
 out." with a sign-in button instead, and so it does for a minute after it last went to the provider, so that a
 browser that does not keep the app's cookies cannot loop.
+
+Signing out of the suite, or of another app of it, ends this app's session too, when the provider is set up to tell
+the app (see the client settings above); an open page then asks to sign in again at its next request. Only the browser
+that signed out is signed out, unless an administrator ends all of the person's sessions at the provider.
 
 At each sign-in the app finds the person by the provider's subject, or links the person with the same email address
 if the provider has verified it, or adds the person. The name, email address and role come from the provider at
@@ -699,6 +706,7 @@ The web page uses a small JSON API; every request needs the session cookie, and 
 | `GET /api/config` | – | `{"mode":"local"}` or `{"mode":"server", ...}` |
 | `GET /api/auth/status` | – | The signed-in person and their role, or `null` |
 | `POST /api/auth/logout` | – | Ends the session; answers the provider's sign-out address |
+| `POST /auth/oidc/backchannel-logout` with `logout_token` | the provider's signed logout token | Ends the sessions of that sign-in (OpenID Connect Back-Channel Logout) |
 | `GET /api/data` | viewer | All shared data and the version of each record |
 | `PUT /api/priceLists/<id>`, `PUT /api/templates/<id>` | editor | Creates or changes a record: `{"data": ..., "version": n}` with the version the change is based on (0 for a new record). A stale version answers 409 with the current record. |
 | `DELETE /api/priceLists/<id>`, `DELETE /api/templates/<id>` | editor | Deletes a record |

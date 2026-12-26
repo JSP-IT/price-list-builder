@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- Signing out of JSP-IT Business Suite, or of any app of it, now ends the session in this app too, so that nobody stays
+  signed in on a shared computer. The single sign-on provider has to be set up to tell the app; see the README.
 - A command-line tool, `price-list-pdf`, makes the PDF price list from a backup of the app and, if you want, a CSV file of
   new prices, for example in a monthly scheduled job. The document is the same as from the app. It has a package of its
   own in the release and is also in the container image; see "PDF price lists from the command line" in the README.

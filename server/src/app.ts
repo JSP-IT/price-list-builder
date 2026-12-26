@@ -8,7 +8,7 @@ import { ZodError } from 'zod';
 import type { Config } from './config.ts';
 import type { Db } from './db/database.ts';
 import { OidcClient, PendingLogins } from './auth/oidc.ts';
-import { resolveSession, SESSION_COOKIE } from './auth/sessions.ts';
+import { fillSessionSids, resolveSession, SESSION_COOKIE } from './auth/sessions.ts';
 import { CSRF_HEADER, CSRF_VALUE, HttpError, parseCookies, type AppContext } from './http.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerDataRoutes } from './routes/data.ts';
@@ -58,7 +58,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.addHook('onSend', async (req, reply, payload) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) reply.header(k, v);
-    if (pathOf(req.url).startsWith('/api/')) reply.header('Cache-Control', 'no-store');
+    const path = pathOf(req.url);
+    if (path.startsWith('/api/') || path.startsWith('/auth/')) reply.header('Cache-Control', 'no-store');
     return payload;
   });
 
@@ -98,6 +99,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   if (serverMode) {
     const db = deps.db!;
     const oidc = new OidcClient(config.oidc!);
+    fillSessionSids(db);
     // The person's tokens are kept only when the app calls the suite's dashboard with them (the suite bar, SUITE_URL).
     const tokens = config.suiteInternalUrl ? new SessionTokens(db, oidc, config.oidc!.clientSecret, now) : null;
     const ctx: AppContext = {
