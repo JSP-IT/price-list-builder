@@ -86,6 +86,11 @@ jobs:
             echo "::error::The server started without PUBLIC_URL and OIDC_CLIENT_SECRET"; exit 1
           fi
           grep -q 'PUBLIC_URL is required' out.txt
+          # Isolated mode has no single sign-on: it does not start as a server, and it points to local mode.
+          if docker run --rm -e ISOLATED_MODE=true -e OIDC_ISSUER=https://auth.example.test/realms/suite price-list-builder:ci > out.txt 2>&1; then
+            echo "::error::The server started with ISOLATED_MODE and OIDC_ISSUER"; exit 1
+          fi
+          grep -q 'Remove OIDC_ISSUER to use local mode' out.txt
           docker run -d --name plb -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
             -e OIDC_ISSUER=https://auth.example.test/realms/suite -e PUBLIC_URL=http://127.0.0.1:8080 -e OIDC_CLIENT_SECRET=ci \
             price-list-builder:ci

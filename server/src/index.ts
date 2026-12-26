@@ -28,6 +28,7 @@ if (config.oidc) {
   app.log.info({ issuer: config.oidc.issuer, clientId: config.oidc.clientId, database: config.databasePath }, 'server mode: single sign-on and shared data');
 } else {
   app.log.info('local mode: the data stays in each browser');
+  if (config.isolated) app.log.info({ ignored: config.ignoredSettings }, 'isolated mode: no outbound connections');
 }
 
 const shutdown = async (signal: string) => {
