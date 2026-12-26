@@ -6,6 +6,37 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Signing out of JSP-IT Business Suite, or of any app of it, now ends the session in this app too, so that nobody stays
+  signed in on a shared computer. The single sign-on provider has to be set up to tell the app; see the README.
+- A command-line tool, `price-list-pdf`, makes the PDF price list from a backup of the app and, if you want, a CSV file of
+  new prices, for example in a monthly scheduled job. The document is the same as from the app. It has a package of its
+  own in the release and is also in the container image; see "PDF price lists from the command line" in the README.
+- `ISOLATED_MODE=true` for the container and the Node.js server: they make no connections to other servers. The app works
+  in local mode as before, and if single sign-on (`OIDC_ISSUER`) is set as well, the server does not start and tells
+  why, so that nobody opens connections by mistake.
+
+### Fixed
+
+- The header fits at every width. In server mode its parts were on top of each other on tablets and small laptops, and
+  the last page of the menu was cut on phones. The menu is now on a row of its own when there is no room beside it,
+  and behind a menu button on phones.
+- The settings page no longer scrolls sideways on narrow phones: a long button text goes on two lines, and the VAT rates
+  scroll on their own when they do not fit.
+- A grey smudge in the top left corner is gone: it was the shadow of the hidden link that skips to the content.
+
+### Changed
+
+- The link back to JSP-IT Business Suite is now always the first item of the header, as in the suite's other apps, and has
+  a shorter text on narrow screens.
+- The dashboard's Today in JSP-IT Business Suite can show only your own changes of the price lists (**Only my tasks**).
+- The page itself now carries the Content-Security-Policy, which lets it connect only to the address it came from. The
+  protection holds also on web hosts that cannot send headers. A new test in a real browser goes through local mode
+  and checks that nothing is sent anywhere.
+- The README tells which operating modes there are, what works when a connection is missing, and what is exchanged with
+  the other JSP-IT applications.
+
 ## [0.7.2] - 2026-12-26
 
 ### Changed

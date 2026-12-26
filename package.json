@@ -14,12 +14,14 @@
   "scripts": {
     "dev": "vite",
     "dev:server": "npm run dev --workspace server",
-    "build": "tsc -p tsconfig.json --noEmit && vite build && npm run build --workspace server",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && npm run build:cli && npm run build --workspace server",
+    "build:cli": "vite build --config cli/vite.config.ts",
     "preview": "vite preview",
     "start": "npm run start --workspace server",
     "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --workspace server",
     "lint": "eslint .",
     "test": "vitest run && npm run test --workspace server",
+    "test:e2e": "npm run build && playwright test",
     "licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {
@@ -33,6 +35,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

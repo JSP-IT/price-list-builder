@@ -96,12 +96,36 @@ describe('server mode', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it('opens and closes the menu of narrow screens', async () => {
+    signedIn('viewer');
+    const u = await start();
+    const button = screen.getByRole('button', { name: 'Menu' });
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(button).toHaveAttribute('aria-controls', nav.id);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await u.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(nav).toHaveClass('open');
+    await u.tab();
+    await u.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+    // Choosing a page closes it too.
+    await u.click(button);
+    await u.click(within(nav).getByRole('link', { name: 'Settings' }));
+    expect(nav).not.toHaveClass('open');
+  });
+
   it('shows viewers a read-only app', async () => {
     signedIn('viewer');
     const u = await start();
     expect(screen.getByText('You can view; ask your administrator for edit rights.')).toBeInTheDocument();
     expect(screen.getByText('Signed in as Anna viewer (viewer)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to JSP-IT Business Suite' })).toHaveAttribute('href', 'https://suite.example.test');
+    // The link back to the suite is right after the menu button and before the app's name, and only there.
+    const suiteLink = screen.getByRole('link', { name: 'JSP-IT Business Suite' });
+    expect(suiteLink).toHaveAttribute('href', 'https://suite.example.test/');
+    expect(suiteLink.previousElementSibling).toBe(screen.getByRole('button', { name: 'Menu' }));
+    expect(suiteLink.nextElementSibling).toHaveClass('brand');
     expect(screen.getByText('Saved on the server')).toBeInTheDocument();
     // Lists: no creating, duplicating or deleting, but PDF export.
     expect(screen.queryByRole('button', { name: 'New price list' })).not.toBeInTheDocument();

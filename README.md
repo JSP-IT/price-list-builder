@@ -12,14 +12,9 @@ and logo**, pick or design a **template**, and watch the **live preview** while 
 **export a PDF** to send or print. Rows can be **imported from CSV**, lists exported to CSV, and everything backed
 up as **JSON**. The interface is in **Finnish and English**, and each price list can be printed in either language.
 
-The application runs in one of two modes:
-
-- **Local mode** (the default): there is **no server, no account and no external service**. The application is a
-  static web page, and your data is stored only in your own browser (IndexedDB) on your device.
-- **Server mode** (optional, switched on by configuration): people sign in with single sign-on (OpenID Connect, for
-  example Keycloak in [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite)), and the price lists,
-  templates, company details and settings are stored on your server and shared by everyone in the organisation, with
-  viewer, editor and administrator roles. See [Server mode](#server-mode).
+It works on its own, without a server, an account or any other application: the price lists stay in your own
+browser. An organisation can also share them on its own server with single sign-on. See
+[Operating Modes and Deployment Options](#operating-modes-and-deployment-options).
 
 ![The price list editor with the live preview](docs/screenshots/editor.png)
 
@@ -29,8 +24,11 @@ The application runs in one of two modes:
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Using the application](#using-the-application)
+- [Operating Modes and Deployment Options](#operating-modes-and-deployment-options)
+- [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications)
 - [Prices, VAT and rounding](#prices-vat-and-rounding)
 - [CSV import and export](#csv-import-and-export)
+- [PDF price lists from the command line](#pdf-price-lists-from-the-command-line)
 - [Backups and where data is stored](#backups-and-where-data-is-stored)
 - [Sample price lists](#sample-price-lists)
 - [Server mode](#server-mode)
@@ -63,6 +61,8 @@ The application runs in one of two modes:
 - **Finnish and English** user interface; the document language is chosen separately for each price list.
 - **Desktop and mobile layouts**, keyboard-operable and labelled for screen readers.
 - **Light and dark theme** that follows the device's setting; the price list document always keeps its own colours.
+- **Command-line tool** (from version 0.8.0) that makes the same PDF from a backup and a CSV file of new prices, for example
+  in a monthly scheduled job.
 - **Optional server mode:** single sign-on, shared data for the whole organisation, roles, conflict detection when
   two people change the same price list, numbers and the day's activity for the JSP-IT Business Suite dashboard,
   a catalog of the priced rows for the suite's other apps (Quotation Calculator adds them to quotations and tells
@@ -138,6 +138,109 @@ has, so no fonts are embedded and the files stay small. They cover all Finnish, 
 letters and the euro and pound signs. Other characters are shown as “?” in both the preview and the PDF, and the
 editor lists them.
 
+## Operating Modes and Deployment Options
+
+Price List Builder works alone: it needs no other JSP-IT application and no settings. The default is **local mode**,
+where everything stays in your own browser; the server that serves the page only gives out files.
+
+| Mode | Support | In this app |
+|---|---|---|
+| Standalone | Supported | The default. Every function of the price lists works without the suite or any other application. |
+| Server | Supported | Optional. `OIDC_ISSUER` turns it on: one shared set of price lists on your server, with single sign-on and roles. See [Server mode](#server-mode). |
+| Local | Supported | The default. The data is in the browser of one device, and the page connects only to the address it came from. |
+| Offline | Partially supported | A page that is already open goes on working and saving in local mode. Opening or reloading the page needs the web server: there is no offline start, by design. |
+| Isolated | Partially supported **from version 0.8.0** | Local mode makes no outbound connections, and `ISOLATED_MODE=true` makes sure that a container stays that way. The shared server mode needs single sign-on, so it cannot be isolated. |
+| Headless | Supported **from version 0.8.0** | A command-line tool makes the PDF from a backup and a CSV file. See [PDF price lists from the command line](#pdf-price-lists-from-the-command-line). |
+| Suite-integrated | Supported | Optional, in server mode as a part of [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite). See [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications). |
+
+| | Local mode | Server mode |
+|---|---|---|
+| Needs a server | Any static web server, or the container | The container and an OpenID Connect provider |
+| Internet | Not needed | Not needed when the provider is in your own network |
+| Local network | Only to load the page | Yes, all the time |
+| Sign-in | None | Single sign-on only |
+| Where the data is | The browser's IndexedDB on this device | SQLite in the `/data` volume of your server |
+| Data this app owns | Price lists, templates, the company details and logo printed on them, VAT rates | The same, shared by the organisation |
+| Synchronization | None: every browser has its own data | None between devices or apps; everyone works on the same data, and a save based on an old version is refused |
+| Backup and restore | [A JSON file](#backups-and-where-data-is-stored) that you save yourself | [The same file, or the database](#backups-and-import-in-server-mode) |
+
+### When something is not available
+
+| Not available | What happens |
+|---|---|
+| Internet | Nothing changes, as long as your own web server and, in server mode, the sign-in provider can be reached. |
+| The web server, local mode | An open page goes on working and saving. The first PDF export after loading the page needs one more file of the app, so it can fail until the server is back. The page cannot be reloaded; the data is safe in the browser. |
+| The app's server, server mode | A change that could not be saved stays visible, and the page tries again. Do not close the page before it is saved. |
+| The sign-in provider, server mode | Nobody new can sign in. Those who are signed in go on until their session ends. |
+| The suite's dashboard | The notification bell and the administrators' messages are missing. Everything else works. |
+
+### Examples
+
+**One person, nothing leaves the computer.** Start the container and open http://localhost:8080. No settings, no
+account:
+
+```bash
+docker run -d -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp ghcr.io/jsp-it/price-list-builder:0.7
+```
+
+**A company that wants to be sure that the app connects nowhere** (from version 0.8.0). The page opens on the local
+network, everyone has their own price lists in their own browser, and the server refuses to start if somebody later
+adds single sign-on to it:
+
+```bash
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp -e ISOLATED_MODE=true ghcr.io/jsp-it/price-list-builder:0.8
+```
+
+**An office where several people keep the same price lists.** Use the suite, which sets everything, or run the app
+with your own sign-in provider: see [Running it](#running-it).
+
+**Limitations:** local mode does not move data between browsers or devices by itself; use a backup file. Server mode
+has no passwords of its own. `ISOLATED_MODE=true` together with `OIDC_ISSUER` stops the start with an explanation,
+because sign-in needs a connection to the provider. It limits only the app's own server: use the firewall or an
+internal container network to limit everything else on the machine. How the modes work in the whole suite:
+[Operating modes](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/operating-modes.md).
+
+## Integrations with other JSP-IT applications
+
+Every integration is optional and needs server mode. In local mode there are none, and files are the way to move
+data.
+
+| Application | Integration | Data exchanged | Requirements |
+|---|---|---|---|
+| [Quotation Calculator](https://github.com/JSP-IT/quotation-calculator) | Price list rows for quotations | **Out:** name, description, unit, price, currency, VAT rate and a link to the price list. Nothing comes back. | Both in the same suite; `SUITE_CATALOG_URL` in Quotation Calculator, nothing here |
+| [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard | Numbers and the day's changes | **Out:** the number of price lists, of those changed lately and of those without rows, and who created or changed a list today | Single sign-on of the suite |
+| JSP-IT Business Suite dashboard | Notification bell and administrators' messages | **In:** the person's number of unread notifications and the messages. **Out:** that a message was dismissed | `SUITE_URL` |
+| JSP-IT Business Suite dashboard | Example data, and moving to another installation | **Out:** all shared data, when an administrator exports it. **In:** the same data, or the example data | The `admin` role |
+| Any program | Files | **Out:** PDF, CSV and JSON backup. **In:** CSV rows and JSON backup | None; works also in local mode |
+
+- **Quotation Calculator:** a cleaning company raises the price of window cleaning in its price list. In Quotation
+  Calculator the salesperson chooses **Add from price list**, finds "window" and gets the row with the new price,
+  unit and VAT rate. A quotation made earlier keeps its price, and Quotation Calculator tells that the price list has
+  changed since.
+- **Dashboard:** the manager sees on the front page that two price lists have no rows yet, and opens them from there.
+- **Files:** the wholesaler sends new prices in a spreadsheet; save it as CSV and [import it](#csv-import-and-export).
+
+**Configuration.** The suite sets everything. Outside it, set `OIDC_ISSUER`, `PUBLIC_URL` and the client secret, and
+`SUITE_URL` for the bell: see [Settings](#settings).
+
+**Sign-in and roles.** Another app always asks with the signed-in person's own access token, so the person needs a
+role in Price List Builder too: any role reads the rows and the numbers, `admin` is needed for example data, export
+and import. There are no shared passwords or service accounts between the apps.
+
+**Who owns the data.** Price List Builder owns the price lists. Quotation Calculator copies a row into the quotation,
+which it owns; nothing it does changes a price list, and nothing is synchronized in the other direction.
+
+**When the other side is away.** Price List Builder calls no other app than the dashboard, so its own work goes on;
+without the dashboard only the bell and the messages are missing. If Price List Builder is away or in local mode,
+Quotation Calculator cannot offer the rows, and they are typed by hand. With `ISOLATED_MODE=true` the app runs in
+local mode, so there are no integrations at all.
+
+**Limitations:** the price lists' validity period is text on the document, so Price List Builder has nothing to show
+in the suite's calendars. It has no notifications of its own. The technical details are in
+[JSP-IT Business Suite dashboard](#jsp-it-business-suite-dashboard) and
+[Catalog for other apps](#catalog-for-other-apps), and how the suite's apps are connected in
+[App connections](https://github.com/JSP-IT/jsp-business-suite/blob/main/docs/app-connections.md).
+
 ## Prices, VAT and rounding
 
 - Amounts are stored as **whole cents** (integers); floating-point numbers are never used for money.
@@ -185,6 +288,47 @@ are recognised:
 and decimal points, as UTF-8 with a byte order mark so that spreadsheet programs open it correctly. Cells that a
 spreadsheet would run as a formula get a leading apostrophe. An exported file imports back unchanged.
 
+## PDF price lists from the command line
+
+From version 0.8.0 a command-line tool makes the PDF without opening the app. It is meant for work that repeats: for
+example, prices change every month in a spreadsheet, and a scheduled job makes the new price list. The tool reads a
+backup of the app and, if you give one, a CSV file. It uses the app's own CSV import, layout and PDF code, so the
+document is the same as from **Import CSV** and **Export PDF** in the app. It makes no network connections and
+changes neither file.
+
+1. In the app, make the price list ready once and choose **Settings → Export backup (JSON)**. The backup holds the
+   company details, the logo, the template and the VAT rates.
+2. Download `price-list-pdf-v….zip` from the [releases](https://github.com/JSP-IT/price-list-builder/releases) and
+   unpack it. The tool is one file and needs only Node.js 24 or later.
+3. Make the PDF, here with the new prices of February:
+
+```bash
+node price-list-pdf.mjs --backup price-lists-backup-2027-01-04.json --show-lists
+
+node price-list-pdf.mjs --backup price-lists-backup-2027-01-04.json --list "Cleaning services 2027" \
+  --csv prices-2027-02.csv --valid-from 2027-02-01 --valid-until 2027-02-28 --output cleaning-services.pdf
+```
+
+The container image has the same tool, so Docker is enough:
+
+```bash
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ghcr.io/jsp-it/price-list-builder:0.8 \
+  node /app/cli/price-list-pdf.mjs --backup backup.json --list "Cleaning services 2027" --csv prices.csv --output prices.pdf
+```
+
+- **The CSV file** has the same columns as in [CSV import and export](#csv-import-and-export). Its rows replace all
+  rows of the price list; `--add-rows` adds them to the earlier rows instead. Give the category column too, or the
+  rows go to "Other".
+- **Errors in the CSV file** stop the work, and each one is told with its line number, so that a scheduled job never
+  sends out a price list with missing rows. `--skip-errors` leaves those rows out, as the app does after you have
+  confirmed the import. An earlier PDF stays as it was when a run fails.
+- **Exit codes:** 0 the PDF was made, 1 a file cannot be used, 2 the command was wrong. The reason is on standard error.
+- **Languages:** `--lang fi` or `--lang en` chooses the language of the messages. The language of the document is a
+  setting of the price list.
+- `--help` shows all options and examples.
+
+The tool does not write the new prices back to the app. To keep them there, import the same CSV file in the app.
+
 ## Backups and where data is stored
 
 **In local mode** all data is stored in **IndexedDB in your browser, on this device only**. Nothing is sent
@@ -216,11 +360,11 @@ The sample company, names and contact details are invented.
 
 ## Server mode
 
-In server mode the same application works like the other server apps of
+In server mode the application works like the other server apps of
 [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite): people sign in with the organisation's single
 sign-on, and the price lists, templates, company details, logo and business settings are stored on the server in
 SQLite and shared by everyone who may use the app. The container image does both: without `OIDC_ISSUER` it runs in
-local mode exactly as before, with `OIDC_ISSUER` it runs in server mode.
+local mode, with `OIDC_ISSUER` it runs in server mode.
 
 The web page asks the server `GET /api/config` when it starts. A server in server mode answers
 `{"mode":"server"}`; anything else means local mode. On a static web host the build's own file `api/config` answers
@@ -236,7 +380,10 @@ provider) as a confidential client with:
 - redirect URI `PUBLIC_URL/auth/oidc/callback` and post-logout redirect URI `PUBLIC_URL/`;
 - PKCE (`S256`) and the scopes `openid profile email`;
 - the person's roles for the client in the claim `resource_access.<client id>.roles` (Keycloak's client roles):
-  `viewer`, `editor` or `admin`.
+  `viewer`, `editor` or `admin`;
+- for signing out everywhere at once, the back-channel logout URL `<address>/auth/oidc/backchannel-logout` with the
+  session id included (in Keycloak, **Backchannel logout session required**), where `<address>` is one at which the
+  provider reaches this app: `PUBLIC_URL`, or an internal address such as `http://pricelists:8080`.
 
 Then run the image with the settings and a volume for the database, behind a reverse proxy that serves HTTPS:
 
@@ -285,6 +432,7 @@ All settings are environment variables. None is needed in local mode.
 | Variable | Default | Description |
 |---|---|---|
 | `OIDC_ISSUER` | – | The single sign-on provider, for example `https://auth.example.com/realms/example`. Switches server mode on. |
+| `ISOLATED_MODE` | `false` | **From version 0.8.0.** `true` makes sure that the server makes no outbound connections: it serves local mode, and with `OIDC_ISSUER` it refuses to start and tells why. Any other value than `true` or `false` stops the start too. |
 | `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary, feed and catalog are built from it. |
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
@@ -307,6 +455,10 @@ straight to the provider and back to the page the person wanted, so a person alr
 without a click. After signing out (which also ends the session at the provider) the app shows "You have signed
 out." with a sign-in button instead, and so it does for a minute after it last went to the provider, so that a
 browser that does not keep the app's cookies cannot loop.
+
+Signing out of the suite, or of another app of it, ends this app's session too, when the provider is set up to tell
+the app (see the client settings above); an open page then asks to sign in again at its next request. Only the browser
+that signed out is signed out, unless an administrator ends all of the person's sessions at the provider.
 
 At each sign-in the app finds the person by the provider's subject, or links the person with the same email address
 if the provider has verified it, or adds the person. The name, email address and role come from the provider at
@@ -345,12 +497,14 @@ session has ended), the change stays visible with an explanation, and the app tr
   and the number without any rows (a warning when there are some), each linking to the price lists.
 - `GET /api/suite/feed?date=YYYY-MM-DD&tz=<IANA zone>` gives the dashboard's "Today" feed the price lists created
   or changed during the day (up to now), with who did it, each linking to the price list. Without `date` and `tz`
-  the day is today in the server's time zone.
+  the day is today in the server's time zone. `mine` is `true` for what the person did themselves, which the
+  dashboard's **Only my tasks** shows.
 - `GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>` gives the suite's calendars the dated things
   of up to 92 days, as the feed's agenda items. Price lists have no due dates (the validity period is text on the
   document), so the answer is always
   `{"contract": 1, "app": "price-list-builder", "from": ..., "to": ..., "items": []}`. `from` and `to` are
-  required; a missing or invalid value, `to` before `from` or more than 92 days answers 400.
+  required; a missing or invalid value, `to` before `from` or more than 92 days answers 400. The dashboard's `scope=all`
+  adds nothing.
 - `GET /api/suite/catalog?q=<text>&limit=<n>` gives the suite's other apps the priced rows of the price lists, for
   example for Quotation Calculator's "Add from price list", and `?ids=<id>,<id>` looks up rows by id. See
   [Catalog for other apps](#catalog-for-other-apps).
@@ -367,7 +521,7 @@ role in the app; the person is linked like at sign-in. See the suite's
 
 ### Notifications and messages in the suite
 
-With `SUITE_URL` and single sign-on, the header has a **bell** next to the link back to the suite dashboard. It links
+With `SUITE_URL` and single sign-on, the header starts with a link back to the suite dashboard and has a **bell**. It links
 to the dashboard's notification panel and shows the number of the person's unread notifications from all the apps
 of the suite (`99+` above 99); screen readers hear it as "Notifications, 3 unread". When the number grows while the
 page is open, a polite announcement says so. The suite administrators' **messages** (a service break, a new
@@ -461,7 +615,7 @@ How a price list maps to the items:
 the price lists of an example cleaning and property services company, in the language of `Accept-Language`
 (Finnish or English): 13 price lists with categories and rows (including the web page's three sample lists and one
 draft without rows), three own templates, and three example people (Maija Virtanen, Juha Nieminen and Anna
-Korhonen) who made and changed them over the past year. The administrator who adds the data made or changed some of
+Mäkinen) who made and changed them over the past year. The administrator who adds the data made or changed some of
 the lists, and some were created or changed earlier today, so the dashboard's numbers and "Today" feed have
 something to show. Company details that are still empty are filled in as "Esimerkki Oy" or "Example Ltd", and
 settings that are still the defaults get one of the demo templates as the default template. Adding it again
@@ -552,6 +706,7 @@ The web page uses a small JSON API; every request needs the session cookie, and 
 | `GET /api/config` | – | `{"mode":"local"}` or `{"mode":"server", ...}` |
 | `GET /api/auth/status` | – | The signed-in person and their role, or `null` |
 | `POST /api/auth/logout` | – | Ends the session; answers the provider's sign-out address |
+| `POST /auth/oidc/backchannel-logout` with `logout_token` | the provider's signed logout token | Ends the sessions of that sign-in (OpenID Connect Back-Channel Logout) |
 | `GET /api/data` | viewer | All shared data and the version of each record |
 | `PUT /api/priceLists/<id>`, `PUT /api/templates/<id>` | editor | Creates or changes a record: `{"data": ..., "version": n}` with the version the change is based on (0 for a new record). A stale version answers 409 with the current record. |
 | `DELETE /api/priceLists/<id>`, `DELETE /api/templates/<id>` | editor | Deletes a record |
@@ -602,8 +757,9 @@ prices.example.com {
 }
 ```
 
-**GitHub Pages or any static host:** publish the contents of `dist/`. Static hosts that cannot set headers still
-work, without the extra protection of the Content-Security-Policy header.
+**GitHub Pages or any static host:** publish the contents of `dist/`. Static hosts that cannot set headers work too:
+from version 0.8.0 `index.html` carries the same Content-Security-Policy itself. Only `frame-ancestors`, which stops other sites
+from showing the app in a frame, needs the header.
 
 **Offline use on one computer:** run `npx vite preview` after `npm run build`, or any local static file server.
 Opening `index.html` directly from the file system does not work, because browsers do not load JavaScript modules
@@ -619,9 +775,13 @@ npm run dev          # development server with hot reload
 npm run lint         # ESLint
 npm run typecheck    # TypeScript
 npm test             # Vitest: money, VAT, CSV, storage, backups, logo validation, layout, PDF, UI and server tests
-npm run build        # static site in dist/ and the server in server/dist/
+npm run build        # static site in dist/, the command-line tool in cli/dist/ and the server in server/dist/
+npm run test:e2e     # builds, then tests local mode and the command-line tool in Chromium (Playwright)
 npm run licenses     # licence check of production dependencies
 ```
+
+The browser tests need Chromium once: `npx playwright install chromium`. With `E2E_CHANNEL=chrome` they use an
+installed Chrome instead.
 
 To try server mode locally, build the site and start the server from source with your provider's settings; it
 serves `dist/` and the API on one port:
@@ -643,6 +803,8 @@ Project layout:
 | `src/document` | Document layout, fonts and PDF rendering |
 | `src/components`, `src/pages` | React user interface |
 | `src/i18n` | Finnish and English texts |
+| `cli` | The command-line tool; its rules come from `src` |
+| `e2e` | Browser tests: local mode connects nowhere, and the tool makes the same PDF as the app |
 | `server/src` | The server: settings, single sign-on, sessions, SQLite database, API and suite endpoints |
 | `server/test` | Server tests with a stand-in OpenID Connect provider |
 | `scripts/screenshots.mjs` | Recreates the README screenshots and the sample files |
@@ -650,7 +812,7 @@ Project layout:
 ## Security
 
 - **Local mode:** nothing leaves the device; the page makes no network requests apart from loading its own files
-  and asking `/api/config` once at start.
+  and asking `api/config` once at start. A browser test goes through the app and checks every request.
 - **Server mode:** single sign-on uses the authorization code flow with PKCE, `state` and `nonce`, and ID tokens are
   checked for their signature, issuer, audience, expiry and nonce. Sessions use a random 256-bit token in an
   `HttpOnly`, `SameSite=Strict` cookie (`Secure` by default in the image); only its SHA-256 hash is stored, and
@@ -658,8 +820,8 @@ Project layout:
   of the cookie, every role is checked on the server, and every record is validated with the backup validation. The
   database file is created with `0600` permissions. API responses are `no-store`. With `SUITE_URL`, the provider's
   tokens for the suite bar stay on the server, encrypted in the session, and are deleted at sign-out.
-- Both modes send a strict Content-Security-Policy without inline scripts or styles, `X-Frame-Options: DENY`,
-  `nosniff` and `Referrer-Policy: no-referrer`.
+- Both modes have a strict Content-Security-Policy without inline scripts or styles, in the headers and in
+  `index.html`, and the server sends `X-Frame-Options: DENY`, `nosniff` and `Referrer-Policy: no-referrer`.
 
 See [SECURITY.md](SECURITY.md) for how to report vulnerabilities and how the application handles your data.
 

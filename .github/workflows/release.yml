@@ -31,7 +31,7 @@ jobs:
       - run: npm ci --no-fund
       - run: npm test
       - run: npm run build
-      - name: Package the static site
+      - name: Package the static site and the command-line tool
         run: |
           name="price-list-builder-${GITHUB_REF_NAME}"
           mkdir -p "stage/$name"
@@ -40,6 +40,12 @@ jobs:
           mkdir -p release
           tar -C stage -czf "release/$name.tar.gz" "$name"
           (cd stage && zip -qr "../release/$name.zip" "$name")
+          # The command-line tool has an archive of its own: the site's archive is copied to a web server as it is.
+          tool="price-list-pdf-${GITHUB_REF_NAME}"
+          mkdir -p "stage/$tool"
+          cp cli/dist/price-list-pdf.mjs cli/dist/THIRD-PARTY-LICENSES.md LICENSE "stage/$tool/"
+          tar -C stage -czf "release/$tool.tar.gz" "$tool"
+          (cd stage && zip -qr "../release/$tool.zip" "$tool")
           (cd release && sha256sum * > SHA256SUMS)
           cat release/SHA256SUMS
       - name: Create GitHub release

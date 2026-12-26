@@ -31,6 +31,14 @@ bar's routes.
 The database is SQLite through Node.js's built-in `node:sqlite` module (SQLite is in the public domain), so the
 image contains no native add-ons.
 
+## Command-line tool (from version 0.8.0)
+
+`price-list-pdf.mjs` is one file that contains the parts of pdf-lib it uses, with @pdf-lib/standard-fonts, @pdf-lib/upng
+(all MIT), pako (MIT AND Zlib) and tslib (0BSD). The build writes their licence texts to `THIRD-PARTY-LICENSES.md`, which
+is beside the tool in its release package and in the container image.
+
+## All of them
+
 There are no copyleft (GPL, LGPL, AGPL, MPL) or unknown licenses among the distributed dependencies.
 Development-only tools (TypeScript, Vite, Vitest, ESLint, Testing Library, fake-indexeddb, Playwright) are not
 distributed.

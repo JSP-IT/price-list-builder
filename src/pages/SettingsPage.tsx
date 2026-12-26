@@ -141,36 +141,38 @@ export function SettingsPage() {
         <h2>{t('settings.vatRates')}</h2>
         <p className="muted small">{t('settings.vatHelp')}</p>
         <fieldset disabled={!canAdmin}>
-          <table className="vat-table">
-            <thead>
-              <tr>
-                <th scope="col">{t('settings.vatPercent')}</th>
-                <th scope="col">{t('settings.vatLabel')}</th>
-                <th scope="col" className="center">
-                  {t('settings.vatDefault')}
-                </th>
-                <th scope="col" className="center">
-                  <span className="visually-hidden">{t('common.delete')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {settings.vatRates.map((rate) => (
-                <VatRateRow
-                  key={rate.id}
-                  rate={rate}
-                  isDefault={settings.defaultVatRateId === rate.id}
-                  used={store.isVatRateUsed(rate.id)}
-                  onChange={(changed) => {
-                    if (duplicateRate(changed.basisPoints, changed.id)) return;
-                    setRates(settings.vatRates.map((r) => (r.id === changed.id ? changed : r)));
-                  }}
-                  onDefault={() => store.updateSettings((s) => ({ ...s, defaultVatRateId: rate.id }))}
-                  onDelete={() => setRates(settings.vatRates.filter((r) => r.id !== rate.id))}
-                />
-              ))}
-            </tbody>
-          </table>
+          <div className="vat-table-wrap">
+            <table className="vat-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t('settings.vatPercent')}</th>
+                  <th scope="col">{t('settings.vatLabel')}</th>
+                  <th scope="col" className="center">
+                    {t('settings.vatDefault')}
+                  </th>
+                  <th scope="col" className="center">
+                    <span className="visually-hidden">{t('common.delete')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {settings.vatRates.map((rate) => (
+                  <VatRateRow
+                    key={rate.id}
+                    rate={rate}
+                    isDefault={settings.defaultVatRateId === rate.id}
+                    used={store.isVatRateUsed(rate.id)}
+                    onChange={(changed) => {
+                      if (duplicateRate(changed.basisPoints, changed.id)) return;
+                      setRates(settings.vatRates.map((r) => (r.id === changed.id ? changed : r)));
+                    }}
+                    onDefault={() => store.updateSettings((s) => ({ ...s, defaultVatRateId: rate.id }))}
+                    onDelete={() => setRates(settings.vatRates.filter((r) => r.id !== rate.id))}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
           <button
             type="button"
             className="button button-small"

@@ -9,8 +9,8 @@ import type { AppContext } from '../http.ts';
 import { cookie, parseCookies, sessionCookie } from '../http.ts';
 import { linkIdentity } from '../auth/link.ts';
 import { pickLang, SSO_ERROR_CSS, ssoErrorPage, type SsoError } from '../auth/messages.ts';
-import { OidcUnavailableError, roleFromToken, safeNext, type Identity } from '../auth/oidc.ts';
-import { createSession, ROLES, SESSION_COOKIE, type Role } from '../auth/sessions.ts';
+import { LogoutTokenError, OidcUnavailableError, roleFromToken, safeNext, type Identity } from '../auth/oidc.ts';
+import { createSession, endProviderSessions, ROLES, SESSION_COOKIE, type Role } from '../auth/sessions.ts';
 import { daysBetween, isTimeZone, localDate, serverTimeZone } from '../services/dates.ts';
 import { catalogItems, DEFAULT_LIMIT, ITEM_ID, MAX_IDS, MAX_LIMIT, MAX_QUERY_LENGTH } from '../services/catalog.ts';
 import { addDemo, demoStatus, removeDemo, type DemoStatus } from '../services/demo.ts';
@@ -66,6 +66,43 @@ function sameString(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/**
+ * Signing out of JSP-IT Business Suite, or of any app of it, ends this app's sessions too: the provider (Keycloak) posts
+ * a signed logout token here, usually at the app's internal address (OpenID Connect Back-Channel Logout 1.0). The
+ * signature is the authorization, so there are no cookies and no CSRF header. No rate limit either: the provider is one
+ * address for everyone, and refusing it would leave people signed in.
+ */
+async function registerBackchannelLogout(app: FastifyInstance, ctx: AppContext): Promise<void> {
+  // Only a form of at most 64 KB; everything else is an invalid request.
+  app.removeAllContentTypeParsers();
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 64 * 1024 }, (_req, body, done) =>
+    done(null, new URLSearchParams(String(body))),
+  );
+  app.setErrorHandler((err: { statusCode?: number }, req, reply) => {
+    const ours = !err.statusCode || err.statusCode >= 500;
+    if (ours) req.log.error(err);
+    return reply.status(ours ? 500 : 400).send({ error: ours ? 'internal' : 'invalid_request' });
+  });
+
+  app.post('/auth/oidc/backchannel-logout', { onRequest: async (_req, reply) => void reply.header('Cache-Control', 'no-store') }, async (req, reply) => {
+    const token = req.body instanceof URLSearchParams ? req.body.get('logout_token') : null;
+    if (!token) return reply.status(400).send({ error: 'invalid_request' });
+    try {
+      const ended = endProviderSessions(ctx.db, await ctx.oidc.verifyLogoutToken(token));
+      req.log.info({ ended }, 'signed out by the provider');
+      return reply.status(200).send();
+    } catch (err) {
+      if (err instanceof LogoutTokenError) {
+        req.log.warn({ reason: err.message }, 'logout token refused');
+        return reply.status(400).send({ error: 'invalid_request' });
+      }
+      if (!(err instanceof OidcUnavailableError)) throw err;
+      req.log.warn({ reason: err.message }, 'logout token could not be checked');
+      return reply.status(503).send({ error: 'unavailable' });
+    }
+  });
+}
+
 export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): Promise<void> {
   const { config } = ctx;
   const policy = { idleMinutes: config.sessionIdleMinutes, maxHours: config.sessionMaxHours };
@@ -79,6 +116,9 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
       .type('text/html; charset=utf-8')
       .send(ssoErrorPage(error, pickLang(req.headers['accept-language'])));
   };
+
+  // In a scope of its own: only this route takes a form.
+  await app.register(async (scope) => registerBackchannelLogout(scope, ctx));
 
   app.get('/auth/oidc/error.css', async (_req, reply) => reply.type('text/css; charset=utf-8').send(SSO_ERROR_CSS));
 
@@ -179,12 +219,12 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     const q = feedQuery.parse(req.query);
     // Without them: today in the app's own time zone.
     const day = { date: q.date ?? localDate(ctx.now()), tz: q.tz ?? serverTimeZone() };
-    return { contract: 1, app: APP_ID, date: day.date, items: suiteFeedItems(ctx.db, person.lang, config.publicUrl ?? '', day, ctx.now()) };
+    return { contract: 1, app: APP_ID, date: day.date, items: suiteFeedItems(ctx.db, person.userId, person.lang, config.publicUrl ?? '', day, ctx.now()) };
   });
 
   /**
    * The dated things of a range of days for the suite's calendars: `?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>`.
-   * The same items as the feed's agenda items; price lists have none, so the list is empty.
+   * The same items as the feed's agenda items; price lists have none, so the list is empty, also with `scope=all`.
    */
   app.get('/api/suite/agenda', async (req, reply) => {
     const person = await suitePerson(req, reply);

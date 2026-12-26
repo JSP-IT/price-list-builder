@@ -1,11 +1,23 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+
+/**
+ * Leaves the Content-Security-Policy of index.html out while developing: Vite's development server adds inline scripts
+ * and styles that the policy refuses. The build keeps it.
+ */
+function noPolicyInDevelopment(): Plugin {
+  return {
+    name: 'no-policy-in-development',
+    apply: 'serve',
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/, '') },
+  };
+}
 
 export default defineConfig({
   // Relative asset paths, so the built site works from any folder or subpath of a static web server.
   base: './',
-  plugins: [react()],
+  plugins: [react(), noPolicyInDevelopment()],
   build: {
     outDir: 'dist',
     sourcemap: false,

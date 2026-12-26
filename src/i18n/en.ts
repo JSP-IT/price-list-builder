@@ -13,6 +13,7 @@ export const en = {
   'startup.retry': 'Try again',
 
   'nav.main': 'Main navigation',
+  'nav.menu': 'Menu',
   'nav.lists': 'Price lists',
   'nav.templates': 'Templates',
   'nav.company': 'Company',
@@ -296,7 +297,7 @@ export const en = {
   'auth.role.editor': 'editor',
   'auth.role.admin': 'administrator',
   'nav.suite': 'JSP-IT Business Suite',
-  'nav.suiteLabel': 'Back to JSP-IT Business Suite',
+  'nav.suiteShort': 'Suite',
   'suiteBar.notifications': 'Notifications',
   'suiteBar.info': 'Notice',
   'suiteBar.warning': 'Warning',

@@ -31,24 +31,34 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium   # once
+npm run test:e2e
 ```
 
-`npm test` runs the web page's tests and the server's (`server/test`). CI runs the same steps, plus a dependency licence check, `npm audit`, a check that the build has no inline scripts
-or styles, and Docker smoke tests in local and server mode.
+`npm test` runs the tests of the web page, the command-line tool and the server (`server/test`). CI runs the same steps, plus
+a dependency licence check, `npm audit`, a check that the build has no inline scripts or styles, and Docker smoke tests in local
+and server mode and of the command-line tool.
+
+The lasting rules of the application, for people and AI agents alike, are in
+[.github/copilot-instructions.md](.github/copilot-instructions.md); [AGENTS.md](AGENTS.md) points there.
 
 ## Guidelines
 
 - **Small, focused pull requests** with a clear description of the change and why it is needed.
 - **Tests:** add or update tests with every behaviour change. Money, VAT, CSV, backup and layout changes need unit
   tests in `test/`; user interface changes need a test in `test/app.test.tsx` (or `test/server-mode.test.tsx` for
-  roles and server mode) when they change a workflow. Server changes need tests in `server/test`.
+  roles and server mode) when they change a workflow. `e2e/` checks in a real browser that local mode connects nowhere and that
+  the command-line tool makes the same PDF as the app. Server changes need tests in `server/test`.
 - **Money:** amounts are integers in cents. Never use floating-point arithmetic for prices; use the functions in
   `src/domain/money.ts`.
+- **Command-line tool:** `cli/` has no rules of its own; the backup check, the CSV import and the PDF come from `src`. Its options,
+  exit codes and messages (`cli/messages.ts`, both languages) are used by people's scripts: do not change their meaning.
 - **Data model:** a change to stored data needs a backup format version, a migration in `src/storage/db.ts` and
   validation in `src/io/backup.ts` (which the server uses too), and, if the server's tables change, a migration in
   `server/src/db/migrations.ts`.
 - **Security:** never insert raw HTML (ESLint refuses `dangerouslySetInnerHTML` and `innerHTML`), never add inline
-  scripts or styles (the Content-Security-Policy refuses them), and do not add network requests to anything but the
+  scripts or styles (the Content-Security-Policy refuses them), change the policy in every place where it is written (a
+  test compares them), and do not add network requests to anything but the
   app's own server: in local mode the application must work without any server or external service.
 - **Translations:** every text is in `src/i18n/en.ts` and `src/i18n/fi.ts`; TypeScript checks that both have the
   same keys. Texts printed in documents are in `src/document/labels.ts`.

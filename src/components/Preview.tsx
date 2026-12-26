@@ -1,8 +1,8 @@
 // The live preview: draws the document layout as SVG pages, the same layout the PDF export draws.
 
 import { useDeferredValue, useMemo } from 'react';
-import { CSS_FONTS, unsupportedCharacters } from '../document/fonts';
-import { layoutDocument, type DocumentInput, type DocumentLayout, type Item } from '../document/layout';
+import { CSS_FONTS } from '../document/fonts';
+import { layoutDocument, unsupportedInDocument, type DocumentInput, type DocumentLayout, type Item } from '../document/layout';
 import { useI18n } from '../i18n';
 import { logoDataUrl } from '../io/image';
 
@@ -57,12 +57,7 @@ export function Preview({ input }: { input: DocumentInput }) {
   const deferred = useDeferredValue(input);
   const layout = useMemo(() => layoutDocument(deferred), [deferred]);
   const logo = useMemo(() => (deferred.company.logo ? logoDataUrl(deferred.company.logo) : null), [deferred.company.logo]);
-  const unsupported = useMemo(() => {
-    const { list, company } = deferred;
-    const texts = [list.title, list.name, list.intro, list.notes, company.name, company.address, company.phone, company.email, company.website, company.businessId];
-    for (const c of list.categories) texts.push(c.name, c.description, ...c.rows.flatMap((r) => [r.name, r.description, r.unit]));
-    return unsupportedCharacters(texts.join('\n'));
-  }, [deferred]);
+  const unsupported = useMemo(() => unsupportedInDocument(deferred), [deferred]);
   return (
     <>
       {unsupported.length > 0 && (

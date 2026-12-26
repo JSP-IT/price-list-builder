@@ -5,6 +5,9 @@ release
 docs
 samples
 test
+e2e
+test-results
+playwright-report
 server/test
 server/vitest.config.ts
 .git

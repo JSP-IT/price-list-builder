@@ -75,7 +75,7 @@ describe('suite bar in the app', () => {
     const bell = await screen.findByRole('link', { name: 'Notifications, 3 unread' });
     expect(bell).toHaveAttribute('href', 'https://suite.example.test/notifications');
     expect(bell).toHaveTextContent('3');
-    expect(screen.getByRole('link', { name: 'Back to JSP-IT Business Suite' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'JSP-IT Business Suite' })).toBeInTheDocument();
     expect(screen.getByText('Warning:')).toBeInTheDocument();
     expect(screen.getByText('Notice:')).toBeInTheDocument();
     expect(screen.getByText(/Maintenance on Friday at 18\./)).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe('suite bar in the app', () => {
     await start();
     await waitFor(() => expect(barCalls()).toHaveLength(1));
     expect(screen.queryByRole('link', { name: /^Notifications/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to JSP-IT Business Suite' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'JSP-IT Business Suite' })).toBeInTheDocument();
   });
 
   it('shows nothing when the answer is not a usable bar', async () => {

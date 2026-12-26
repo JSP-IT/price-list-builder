@@ -15,6 +15,7 @@ export const fi: Record<MessageKey, string> = {
   'startup.retry': 'Yritä uudelleen',
 
   'nav.main': 'Päävalikko',
+  'nav.menu': 'Valikko',
   'nav.lists': 'Hinnastot',
   'nav.templates': 'Mallipohjat',
   'nav.company': 'Yritys',
@@ -298,7 +299,7 @@ export const fi: Record<MessageKey, string> = {
   'auth.role.editor': 'muokkaaja',
   'auth.role.admin': 'ylläpitäjä',
   'nav.suite': 'JSP-IT Business Suite',
-  'nav.suiteLabel': 'Takaisin JSP-IT Business Suiteen',
+  'nav.suiteShort': 'Suite',
   'suiteBar.notifications': 'Ilmoitukset',
   'suiteBar.info': 'Tiedote',
   'suiteBar.warning': 'Varoitus',

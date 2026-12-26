@@ -31,6 +31,10 @@ export interface Config {
    * sign-on: there is no bar then.
    */
   suiteInternalUrl: string | null;
+  /** ISOLATED_MODE: no outbound connections at all, so local mode only. */
+  isolated: boolean;
+  /** Names of the settings that isolated mode ignores; the values are never logged. */
+  ignoredSettings: string[];
 }
 
 export interface OidcConfig {
@@ -138,6 +142,34 @@ function loadSso(env: NodeJS.ProcessEnv, errors: string[]): Pick<Config, 'public
   };
 }
 
+/** Settings that need a connection to another system. Local mode never uses them, and isolated mode tells so. */
+const OUTBOUND = [
+  'OIDC_CLIENT_ID',
+  'OIDC_CLIENT_SECRET',
+  'OIDC_CLIENT_SECRET_FILE',
+  'OIDC_PROVIDER_NAME',
+  'SUITE_URL',
+  'SUITE_INTERNAL_URL',
+] as const;
+
+/**
+ * ISOLATED_MODE is `true` or `false` (the default). Anything else stops the start, so that a typing error never leaves
+ * an installation connecting out. Server mode signs people in only through the provider, so it cannot be isolated:
+ * the start stops instead of quietly serving local mode, which would hide the organisation's shared data.
+ */
+function isolation(env: NodeJS.ProcessEnv, errors: string[]): Pick<Config, 'isolated' | 'ignoredSettings'> {
+  const value = env.ISOLATED_MODE?.trim() ?? '';
+  if (!['', 'true', 'false'].includes(value)) errors.push('ISOLATED_MODE must be true or false');
+  if (value !== 'true') return { isolated: false, ignoredSettings: [] };
+  if (env.OIDC_ISSUER?.trim()) {
+    errors.push(
+      'ISOLATED_MODE=true does not work with OIDC_ISSUER: server mode needs connections to the single sign-on provider. ' +
+        'Remove OIDC_ISSUER to use local mode, which makes no connections and keeps the data in each browser, or remove ISOLATED_MODE',
+    );
+  }
+  return { isolated: true, ignoredSettings: OUTBOUND.filter((name) => env[name]?.trim()) };
+}
+
 /** Reads the settings. Throws with every problem listed when they are invalid, so the server refuses to start. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === 'production';
@@ -151,6 +183,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionIdleMinutes: int('SESSION_IDLE_MINUTES', env.SESSION_IDLE_MINUTES, 480, 5, 60 * 24 * 30, errors),
     sessionMaxHours: int('SESSION_MAX_HOURS', env.SESSION_MAX_HOURS, 24 * 7, 1, 24 * 90, errors),
     logLevel: env.LOG_LEVEL?.trim() || (production ? 'info' : 'debug'),
+    ...isolation(env, errors),
     ...loadSso(env, errors),
   };
   if (errors.length) throw new Error(`Invalid configuration: ${errors.join('; ')}`);

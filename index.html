@@ -2,6 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- For static hosts that send no headers. The same policy as in nginx.conf and server/src/app.ts, which also send
+         frame-ancestors: a meta element cannot. Vite's development server leaves this element out. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Create branded price lists, preview them live and export PDF documents. Data stays in your browser." />
     <meta name="color-scheme" content="light dark" />

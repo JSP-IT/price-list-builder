@@ -67,9 +67,13 @@ forgery, and data that the server stores without validating it.
   - Every record is validated with the same code as backup imports (types, lengths, identifiers, colours, dates,
     VAT and template references, the logo image) before it is stored; request bodies are size-limited. SQL uses
     bound parameters only. The database file is created with `0600` permissions.
+- **Isolated mode (from version 0.8.0):** with `ISOLATED_MODE=true` the server makes no outbound connections. It serves
+  local mode only; together with `OIDC_ISSUER`, or with any other value than `true` or `false`, it refuses to start.
+- **Command-line tool (from version 0.8.0):** `price-list-pdf.mjs` reads the backup and the CSV file it is given and writes one
+  PDF. It has no network code, runs with `docker run --network none`, and checks both files with the same code as the app.
 - **Output:** all text is rendered through React, which escapes it, and the PDF is drawn with pdf-lib as plain text.
-  ESLint refuses raw HTML in the source. A strict Content-Security-Policy (in [nginx.conf](nginx.conf) and sent by
-  the server of the Docker image) allows scripts, styles and fonts only from the site itself, images only from the site and `data:` or
+  ESLint refuses raw HTML in the source. A strict Content-Security-Policy (in [nginx.conf](nginx.conf), sent by
+  the server of the Docker image and written in `index.html`) allows scripts, styles and fonts only from the site itself, images only from the site and `data:` or
   `blob:` URLs, no plugins, no framing and no form submissions.
 - **Logos:** only PNG and JPEG files up to 2 MB and 5,000 × 5,000 pixels are accepted. The type is decided from the
   file's own bytes, not its name. The PNG chunk structure and checksums, or the JPEG end marker, are checked before
@@ -85,7 +89,8 @@ forgery, and data that the server stores without validating it.
 ## Deployment recommendations
 
 - Serve the application over HTTPS with the headers from [nginx.conf](nginx.conf), in particular the
-  Content-Security-Policy.
+  Content-Security-Policy. From version 0.8.0 `index.html` carries the same policy for hosts that send no headers, except
+  `frame-ancestors`, which works only as a header.
 - Do not add analytics or other third-party scripts: they would be able to read the price lists in the browser.
 - In server mode, serve the app over HTTPS through a reverse proxy, keep `COOKIE_SECURE` on, keep the client secret
   in a file (`OIDC_CLIENT_SECRET_FILE`) rather than in the environment where possible, keep the `/data` volume on an

@@ -147,10 +147,10 @@ describe('suite feed', () => {
       app: 'price-list-builder',
       date: TODAY,
       items: [
-        { id: `list:${created.id}:created`, kind: 'activity', time: '2026-12-07T08:15:00+02:00', allDay: false, title: 'Price list created: Carpet cleaning', detail: 'Created by Test sub-editor', tone: 'neutral', url: url(created) },
-        { id: `list:${another.id}:created`, kind: 'activity', time: '2026-12-07T09:05:00+02:00', allDay: false, title: 'Price list created: Heading only', detail: 'Created by Test sub-editor', tone: 'neutral', url: url(another) },
-        { id: `list:${created.id}:changed`, kind: 'activity', time: '2026-12-07T10:40:00+02:00', allDay: false, title: 'Price list changed: Carpet cleaning', detail: 'Changed by Test sub-admin', tone: 'neutral', url: url(created) },
-        { id: `list:${old.id}:changed`, kind: 'activity', time: '2026-12-07T10:40:00+02:00', allDay: false, title: 'Price list changed: Window cleaning', detail: 'Changed by Test sub-admin', tone: 'neutral', url: url(old) },
+        { id: `list:${created.id}:created`, kind: 'activity', time: '2026-12-07T08:15:00+02:00', allDay: false, title: 'Price list created: Carpet cleaning', detail: 'Created by Test sub-editor', tone: 'neutral', url: url(created), mine: false },
+        { id: `list:${another.id}:created`, kind: 'activity', time: '2026-12-07T09:05:00+02:00', allDay: false, title: 'Price list created: Heading only', detail: 'Created by Test sub-editor', tone: 'neutral', url: url(another), mine: false },
+        { id: `list:${created.id}:changed`, kind: 'activity', time: '2026-12-07T10:40:00+02:00', allDay: false, title: 'Price list changed: Carpet cleaning', detail: 'Changed by Test sub-admin', tone: 'neutral', url: url(created), mine: false },
+        { id: `list:${old.id}:changed`, kind: 'activity', time: '2026-12-07T10:40:00+02:00', allDay: false, title: 'Price list changed: Window cleaning', detail: 'Changed by Test sub-admin', tone: 'neutral', url: url(old), mine: false },
       ].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)),
     });
 
@@ -167,6 +167,26 @@ describe('suite feed', () => {
     expect((await get(t, `/api/suite/feed?date=${TODAY}&tz=Europe/Helsinki`, token)).json().items.map((i: { id: string }) => i.id)).toEqual([`list:${created.id}:created`]);
     // Tomorrow has nothing yet.
     expect((await get(t, '/api/suite/feed?date=2026-12-08&tz=Europe/Helsinki', token)).json().items).toEqual([]);
+  });
+
+  it.each(['viewer', 'editor', 'admin'])('tells a %s which changes are their own, by the user and not by the name', async (role) => {
+    const t = await makeApp(serverConfig(provider), new Date(`${TODAY}T08:00:00`));
+    const editor = await as(t, provider, 'editor');
+    const admin = await as(t, provider, 'admin');
+    const data = (await editor.get('/api/data')).json() as SharedData;
+    const own = list(data.settings, 'By the editor');
+    await editor.put(`/api/priceLists/${own.id}`, { data: own, version: 0 });
+    t.clock.now = new Date(`${TODAY}T09:00:00`);
+    await admin.put(`/api/priceLists/${own.id}`, { data: { ...own, title: 'By the admin' }, version: 1 });
+
+    const mine = async (token: string) => {
+      const items = (await get(t, `/api/suite/feed?date=${TODAY}&tz=Europe/Helsinki`, token)).json().items as { id: string; mine: boolean }[];
+      return Object.fromEntries(items.map((i) => [i.id.split(':').pop(), i.mine]));
+    };
+    const token = await provider.sign(person(`sub-${role}`, `${role}@example.com`, CLIENT_ID, role));
+    expect(await mine(token)).toEqual({ created: role === 'editor', changed: role === 'admin' });
+    // Another person with the same name as the editor.
+    expect(await mine(await provider.sign({ ...person('sub-other', 'other@example.com', CLIENT_ID, role), name: 'Test sub-editor' }))).toEqual({ created: false, changed: false });
   });
 
   it('returns at most 50 items with ids the contract allows', async () => {
@@ -232,6 +252,12 @@ describe('suite agenda', () => {
       expect(res.statusCode, res.body).toBe(200);
       expect(res.headers['cache-control']).toBe('no-store');
       expect(res.json()).toEqual({ contract: 1, app: 'price-list-builder', from: '2026-11-01', to: '2027-01-31', items: [] });
+    }
+    // Nothing is late or due in the numbers either, and the dashboard's scope adds nothing, whatever the role.
+    for (const role of ['viewer', 'editor', 'admin']) {
+      const own = await provider.sign(person(`sub-${role}`, `${role}@example.com`, CLIENT_ID, role));
+      expect((await get(t, '/api/suite/agenda?from=2026-09-14&to=2026-12-14&scope=all', own)).json().items, role).toEqual([]);
+      expect((await get(t, '/api/suite/summary', own)).json().items.map((i: { id: string }) => i.id), role).toEqual(['price_lists', 'changed_recently', 'without_rows']);
     }
     // The feed of each day has the same agenda items (none) and only activity besides.
     const feed = (await get(t, `/api/suite/feed?date=${TODAY}&tz=Europe/Helsinki`, token)).json().items as { kind: string }[];
