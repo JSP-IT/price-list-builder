@@ -2,7 +2,7 @@
 // the server in server mode) shortly after (typing in a field does not write on every key press). flush() writes
 // everything pending, and runs when the page is hidden or closed.
 
-import { BUILT_IN_TEMPLATES, DEFAULT_TEMPLATE_ID, copyPriceList, initialData, isBuiltInTemplateId } from '../domain/defaults';
+import { BUILT_IN_TEMPLATES, DEFAULT_TEMPLATE_ID, copyPriceList, findTemplate, initialData, isBuiltInTemplateId } from '../domain/defaults';
 import { nowIso } from '../domain/ids';
 import type { AppData, Company, Language, PriceList, Settings, SharedSettings, Template } from '../domain/types';
 import { Database, type DataStorage } from './db';
@@ -89,7 +89,7 @@ export class AppStore {
   }
 
   templateFor(id: string): Template {
-    return this.templates.find((t) => t.id === id) ?? BUILT_IN_TEMPLATES[0]!;
+    return findTemplate(this.state.data.templates, id);
   }
 
   private update(change: Partial<StoreState>): void {

@@ -6,7 +6,7 @@
 
 import { formatMoney, formatVat, pricesOf } from '../domain/money';
 import type { Company, FontFamily, PriceList, Template, VatRate } from '../domain/types';
-import { textWidth, toPdfText, type FontStyle } from './fonts';
+import { textWidth, toPdfText, unsupportedCharacters, type FontStyle } from './fonts';
 import { DOCUMENT_LABELS, fill, validityText } from './labels';
 
 export type Align = 'left' | 'right' | 'center';
@@ -34,6 +34,13 @@ export interface DocumentInput {
   template: Template;
   company: Company;
   vatRates: VatRate[];
+}
+
+/** The characters of the document that the PDF cannot show, for a warning. */
+export function unsupportedInDocument({ list, company }: Pick<DocumentInput, 'list' | 'company'>): string[] {
+  const texts = [list.title, list.name, list.intro, list.notes, company.name, company.address, company.phone, company.email, company.website, company.businessId];
+  for (const c of list.categories) texts.push(c.name, c.description, ...c.rows.flatMap((r) => [r.name, r.description, r.unit]));
+  return unsupportedCharacters(texts.join('\n'));
 }
 
 export const PAGE_SIZES = { A4: { width: 595.28, height: 841.89 }, Letter: { width: 612, height: 792 } } as const;

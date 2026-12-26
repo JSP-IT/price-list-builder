@@ -1,21 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Language } from '../domain/types';
-import { en, type MessageKey } from './en';
-import { fi } from './fi';
+import { translator, type MessageKey, type Translate } from './translate';
 
-export type { MessageKey };
-
-const MESSAGES: Record<Language, Record<MessageKey, string>> = { en, fi };
-
-export type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
-
-export function translator(language: Language): Translate {
-  const messages = MESSAGES[language];
-  return (key, params) => {
-    const text = messages[key] ?? en[key] ?? key;
-    return params ? text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m)) : text;
-  };
-}
+export { translator, type MessageKey, type Translate };
 
 /** The language of the browser, for the first start: Finnish for Finnish browsers, otherwise English. */
 export function browserLanguage(): Language {

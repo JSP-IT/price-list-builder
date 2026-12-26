@@ -6,7 +6,7 @@
 # The build stages run on the build machine: the web app, the compiled server and the server's runtime dependencies
 # are plain JavaScript (no native modules; SQLite is built into Node.js), so multi-arch images need no emulation.
 
-# 1. Build the web app and the server.
+# 1. Build the web app, the command-line tool and the server.
 FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -15,6 +15,7 @@ RUN npm ci --no-audit --no-fund
 COPY tsconfig.json vite.config.ts index.html ./
 COPY public ./public
 COPY src ./src
+COPY cli ./cli
 COPY server ./server
 RUN npm run build
 
@@ -39,6 +40,8 @@ COPY --from=deps /app/node_modules /app/node_modules
 COPY --from=build /app/server/package.json ./
 COPY --from=build /app/server/dist ./dist
 COPY --from=build /app/dist /app/dist
+# The command-line tool (one file): docker run --rm --network none … node /app/cli/price-list-pdf.mjs --help
+COPY --from=build /app/cli/dist /app/cli
 COPY --from=deps --chown=node:node /out/data /data
 USER node
 VOLUME ["/data"]

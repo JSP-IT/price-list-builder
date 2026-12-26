@@ -29,6 +29,11 @@ export function isBuiltInTemplateId(id: string): boolean {
   return BUILT_IN_TEMPLATES.some((t) => t.id === id);
 }
 
+/** The template with an id: an own or a built-in one, else the first built-in template. */
+export function findTemplate(own: readonly Template[], id: string): Template {
+  return [...BUILT_IN_TEMPLATES, ...own].find((t) => t.id === id) ?? BUILT_IN_TEMPLATES[0]!;
+}
+
 /** Finnish VAT rates in force in 2026; they can be changed in the settings. */
 export function defaultSettings(language: Language): Settings {
   const labels =

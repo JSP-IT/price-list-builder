@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'coverage/**', 'release/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'coverage/**', 'release/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -14,8 +14,8 @@ export default tseslint.config(
     rules: { 'no-control-regex': 'off' },
   },
   {
-    files: ['scripts/**/*.mjs', 'vite.config.ts'],
-    // The screenshot script also runs functions inside the browser page.
+    files: ['scripts/**/*.mjs', 'vite.config.ts', 'playwright.config.ts', 'e2e/**/*.ts', 'cli/**/*.ts'],
+    // The screenshot script and the browser tests also run functions inside the browser page.
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
