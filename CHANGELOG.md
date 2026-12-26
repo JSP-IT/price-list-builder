@@ -6,9 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
 ### Added
 
-- Signing out of JSP-IT Business Suite, or of any app of it, now ends the session in this app too, so that nobody stays
+- Signing out of Business Suite, or of any app of it, now ends the session in this app too, so that nobody stays
   signed in on a shared computer. The single sign-on provider has to be set up to tell the app; see the README.
 - A command-line tool, `price-list-pdf`, makes the PDF price list from a backup of the app and, if you want, a CSV file of
   new prices, for example in a monthly scheduled job. The document is the same as from the app. It has a package of its
@@ -19,6 +21,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- The app follows the language chosen in Business Suite: it opens in that language and stays in it. Changing the
+  language in the app changes it in the whole suite, and restoring a backup in server mode no longer changes it.
 - The header fits at every width. In server mode its parts were on top of each other on tablets and small laptops, and
   the last page of the menu was cut on phones. The menu is now on a row of its own when there is no room beside it,
   and behind a menu button on phones.
@@ -28,9 +32,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- The link back to JSP-IT Business Suite is now always the first item of the header, as in the suite's other apps, and has
-  a shorter text on narrow screens.
-- The dashboard's Today in JSP-IT Business Suite can show only your own changes of the price lists (**Only my tasks**).
+- The link back to Business Suite is now always the first item of the header, as in the suite's other apps, and
+  always says **Business Suite**. On narrow screens it is on a thin row of its own above the app's name.
+- In Finnish, the app is called *Hinnastotyökalu* everywhere, as the other apps of Business Suite have their Finnish
+  names. Earlier the sign-in error page and the information of a Finnish PDF price list had the English name.
+- The dashboard's Today in Business Suite can show only your own changes of the price lists (**Only my tasks**).
 - The page itself now carries the Content-Security-Policy, which lets it connect only to the address it came from. The
   protection holds also on web hosts that cannot send headers. A new test in a real browser goes through local mode
   and checks that nothing is sent anywhere.
@@ -190,7 +196,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.6.0...v0.7.0

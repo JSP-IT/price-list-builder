@@ -1,5 +1,5 @@
 // The signed-in person's own tokens from the single sign-on provider, kept with their server-side session so that the
-// app can call the JSP-IT Business Suite dashboard on their behalf (the suite bar: the bell and the messages).
+// app can call the Business Suite dashboard on their behalf (the suite bar: the bell and the messages).
 //
 // - The access token, the refresh token and the access token's expiry are stored in the session's row, sealed with
 //   AES-256-GCM under a key derived from the client secret, so a copy of the database alone reveals no usable token.

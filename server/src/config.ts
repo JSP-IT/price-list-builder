@@ -23,7 +23,7 @@ export interface Config {
   publicUrl: string | null;
   /** Single sign-on (OpenID Connect); null when OIDC_ISSUER is not set, which means local mode. */
   oidc: OidcConfig | null;
-  /** Address of the JSP-IT Business Suite dashboard, linked from the app; null hides the link. */
+  /** Address of the Business Suite dashboard, linked from the app; null hides the link. */
   suiteUrl: string | null;
   /**
    * Address of the dashboard for calls from this server (the suite bar: the bell's count of unread notifications and
@@ -51,7 +51,8 @@ export interface OidcConfig {
 
 /** The app's id: its repository name. The client id at the provider when OIDC_CLIENT_ID is not set. */
 export const APP_ID = 'price-list-builder';
-export const APP_NAME = 'Price List Builder';
+/** The app's name in each language. */
+export const APP_NAMES = { en: 'Price List Builder', fi: 'Hinnastotyökalu' } as const;
 
 /**
  * The app's version, from the server's package.json: the nearest one above this module, both when it runs from the
@@ -116,7 +117,7 @@ function secret(env: NodeJS.ProcessEnv, name: string, errors: string[]): string 
   }
 }
 
-/** Single sign-on settings of the JSP-IT Business Suite integration contract (version 1). */
+/** Single sign-on settings of the Business Suite integration contract (version 1). */
 function loadSso(env: NodeJS.ProcessEnv, errors: string[]): Pick<Config, 'publicUrl' | 'oidc' | 'suiteUrl' | 'suiteInternalUrl'> {
   const publicUrl = baseUrl('PUBLIC_URL', env.PUBLIC_URL, errors);
   const suiteUrl = baseUrl('SUITE_URL', env.SUITE_URL, errors);

@@ -26,7 +26,7 @@ export function serverConfig(provider: FakeProvider, extra: Record<string, strin
       NODE_ENV: 'test',
       OIDC_ISSUER: provider.issuer,
       OIDC_CLIENT_SECRET: 'test-secret',
-      OIDC_PROVIDER_NAME: 'JSP-IT Business Suite',
+      OIDC_PROVIDER_NAME: 'Business Suite',
       PUBLIC_URL,
       SUITE_URL,
       ...extra,
@@ -78,8 +78,8 @@ export class Client {
 }
 
 /** The browser's side of the authorization code flow, with an ID token made from `claims`. */
-export async function signIn(t: TestApp, provider: FakeProvider, claims: Claims | ((nonce: string) => Promise<string>), opts: { lang?: string; next?: string } = {}) {
-  const start = await t.app.inject({ method: 'GET', url: `/auth/oidc/login?next=${encodeURIComponent(opts.next ?? '/#/lists/abc')}` });
+export async function signIn(t: TestApp, provider: FakeProvider, claims: Claims | ((nonce: string) => Promise<string>), opts: { lang?: string; next?: string; chosen?: string } = {}) {
+  const start = await t.app.inject({ method: 'GET', url: `/auth/oidc/login?next=${encodeURIComponent(opts.next ?? '/#/lists/abc')}${opts.chosen === undefined ? '' : `&lang=${opts.chosen}`}` });
   expect(start.statusCode, start.body).toBe(303);
   const auth = new URL(String(start.headers.location));
   const stateCookie = cookieOf(start.headers['set-cookie'], OIDC_COOKIE)!;

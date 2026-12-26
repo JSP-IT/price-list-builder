@@ -1,10 +1,11 @@
-// Single sign-on through an OpenID Connect provider, such as the Keycloak of JSP-IT Business Suite: the authorization
+// Single sign-on through an OpenID Connect provider, such as the Keycloak of Business Suite: the authorization
 // code flow with PKCE, state and nonce (openid-client), and checking the provider's access tokens for the suite's
 // summary endpoint (jose). See the suite's integration contract, version 1.
 import { randomBytes } from 'node:crypto';
 import * as oidc from 'openid-client';
 import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload, type JWTVerifyResult } from 'jose';
 import type { OidcConfig } from '../config.ts';
+import type { Language } from '../shared.ts';
 
 /** A person as the provider describes them in a verified token. */
 export interface Identity {
@@ -76,6 +77,8 @@ export interface PendingLogin {
   nonce: string;
   verifier: string;
   next: string;
+  /** The language chosen in the suite (`lang` of the sign-in address), or null. */
+  lang: Language | null;
   created: number;
 }
 
@@ -92,13 +95,13 @@ export class PendingLogins {
   }
 
   /** Records a new pending sign-in, or returns null when too many are waiting. */
-  begin(next: string): PendingLogin | null {
+  begin(next: string, lang: Language | null = null): PendingLogin | null {
     const now = this.now();
     if (this.items.size >= MAX_PENDING) {
       for (const [k, v] of this.items) if (now - v.created > PENDING_TTL_MS) this.items.delete(k);
       if (this.items.size >= MAX_PENDING) return null;
     }
-    const item = { state: randomToken(), nonce: randomToken(), verifier: oidc.randomPKCECodeVerifier(), next, created: now };
+    const item = { state: randomToken(), nonce: randomToken(), verifier: oidc.randomPKCECodeVerifier(), next, lang, created: now };
     this.items.set(item.state, item);
     return item;
   }
@@ -166,6 +169,8 @@ export class OidcClient {
       nonce: pending.nonce,
       code_challenge: await oidc.calculatePKCECodeChallenge(pending.verifier),
       code_challenge_method: 'S256',
+      // The provider's own pages in the same language.
+      ...(pending.lang ? { ui_locales: pending.lang } : {}),
     }).href;
   }
 

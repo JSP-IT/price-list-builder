@@ -1,4 +1,4 @@
-// The catalog for the other apps of JSP-IT Business Suite (GET /api/suite/catalog, integration contract version 1):
+// The catalog for the other apps of Business Suite (GET /api/suite/catalog, integration contract version 1):
 // the priced rows of the price lists, so that for example Quotation Calculator can add a product with its price to a
 // quotation. Every role may open every price list, so the catalog is the same for everyone with access. The same
 // endpoint looks up items by their ids, so that such an app can tell when a price has changed since it took the item.

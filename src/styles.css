@@ -1345,8 +1345,7 @@ details.card[open] > summary {
 }
 
 /* Shown on narrow screens only, see "The header, from wide to narrow". */
-.menu-button,
-.suite-short {
+.menu-button {
   display: none;
 }
 
@@ -1528,25 +1527,53 @@ details.card[open] > summary {
   }
 }
 
-@media (max-width: 640px) {
-  .suite-long {
-    display: none;
-  }
-
-  .suite-short {
-    display: inline;
-  }
-}
-
-/* Phones: the tools on a row of their own. */
+/* Phones: with a server the header also has the notifications and the sign-out, so the tools get a row of their own. */
 @media (max-width: 560px) {
-  :root {
+  :root:has(.app-header-server) {
     --header-h: 96px;
   }
 
-  .header-tools {
+  .app-header-server .header-tools {
     flex-basis: 100%;
     justify-content: flex-end;
+  }
+}
+
+/* The link back to the suite keeps its whole text: a thin row of its own above the others, where the tools then fit
+   beside the app's name on all but the narrowest screens. */
+@media (max-width: 640px) {
+  :root:has(.suite-link) {
+    --header-h: 72px;
+  }
+
+  .app-header .suite-link {
+    flex: 0 0 100%;
+    min-height: 24px;
+    font-size: 0.8rem;
+  }
+
+  .app-header .suite-link ~ .header-tools {
+    flex-basis: auto;
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .suite-link ~ .brand .brand-mark {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .suite-link ~ .header-tools,
+  .suite-link ~ .header-tools .user-tools {
+    gap: 0.1rem;
+  }
+}
+
+@media (max-width: 350px) {
+  :root:has(.suite-link) {
+    --header-h: 106px;
   }
 }
 

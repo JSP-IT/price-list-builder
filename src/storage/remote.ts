@@ -88,7 +88,8 @@ const canonical = (value: unknown): string =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v,
   );
 
-function savedLanguage(): Language | null {
+/** The language the person has chosen in this browser, or null. */
+export function savedLanguage(): Language | null {
   try {
     const value = localStorage.getItem(LANGUAGE_KEY);
     return LANGUAGES.includes(value as Language) ? (value as Language) : null;
@@ -97,7 +98,8 @@ function savedLanguage(): Language | null {
   }
 }
 
-function saveLanguage(language: Language): void {
+/** Saves the person's language in this browser. */
+export function saveLanguage(language: Language): void {
   try {
     localStorage.setItem(LANGUAGE_KEY, language);
   } catch {
@@ -187,8 +189,7 @@ export class RemoteDatabase implements DataStorage {
 
   /** Imports a backup on the server (administrators): it replaces all shared data in one transaction. */
   async replaceAll(data: AppData): Promise<AppData> {
-    this.language = data.settings.language;
-    saveLanguage(data.settings.language);
+    // The language stays the person's own, whatever the backup file says.
     return this.apply(await api<SharedData>('POST', '/api/backup', JSON.stringify(createBackup(data))));
   }
 

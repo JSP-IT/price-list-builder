@@ -8,7 +8,7 @@ import { linkIdentity } from '../src/auth/link.ts';
 import { pickLang } from '../src/auth/messages.ts';
 import { roleFromToken, safeNext, type Identity } from '../src/auth/oidc.ts';
 import { ROLES, SESSION_COOKIE } from '../src/auth/sessions.ts';
-import { SIGNED_OUT_COOKIE, SSO_AUTO_COOKIE } from '../src/routes/auth.ts';
+import { LANGUAGE_COOKIE, SIGNED_OUT_COOKIE, SSO_AUTO_COOKIE } from '../src/routes/auth.ts';
 import { OIDC_COOKIE } from '../src/routes/sso.ts';
 import { CLIENT_ID, Client, PUBLIC_URL, SUITE_URL, cookieOf, makeApp, serverConfig, signIn, type TestApp } from './helpers.ts';
 import { person, startProvider, type FakeProvider } from './oidc-provider.ts';
@@ -122,13 +122,36 @@ describe('single sign-on', () => {
     const status = (await client.get('/api/auth/status')).json();
     expect(status).toEqual({
       user: { email: 'new.person@example.com', name: 'Test sub-new', role: 'editor' },
-      sso: { providerName: 'JSP-IT Business Suite' },
+      sso: { providerName: 'Business Suite' },
       suiteUrl: SUITE_URL,
       suiteBar: true,
       ssoAuto: false,
       signedOut: false,
     });
     expect(userRow(t, 'new.person@example.com')).toMatchObject({ oidc_subject: 'sub-new', role: 'editor' });
+  });
+
+  it('carries the language chosen in the suite to the first page, once', async () => {
+    const { auth, callback, client } = await signIn(t, provider, person('sub-l', 'lang@example.com', CLIENT_ID, 'viewer'), { chosen: 'fi' });
+    expect(auth.searchParams.get('ui_locales')).toBe('fi');
+    const carried = cookieOf(callback.headers['set-cookie'], LANGUAGE_COOKIE)!.split(';')[0]!;
+    const status = (cookie: string) => t.app.inject({ method: 'GET', url: '/api/auth/status', headers: { cookie } });
+    // Not for a page without a session.
+    expect((await status(carried)).json()).not.toHaveProperty('language');
+    const first = await status(`${client.cookie}; ${carried}`);
+    expect(first.json()).toMatchObject({ user: { email: 'lang@example.com' }, language: 'fi' });
+    // Only once: after that the page keeps the language, and the person may choose another one.
+    expect(cookieOf(first.headers['set-cookie'], LANGUAGE_COOKIE)).toMatch(/Max-Age=0/);
+    expect((await status(client.cookie)).json()).not.toHaveProperty('language');
+  });
+
+  it('ignores a language it does not have', async () => {
+    for (const chosen of [undefined, '', 'sv', 'FI', 'fi&lang=en', 'en%0d%0a']) {
+      const { auth, callback, client } = await signIn(t, provider, person('sub-l', 'lang@example.com', CLIENT_ID, 'viewer'), { chosen });
+      expect(auth.searchParams.has('ui_locales'), chosen).toBe(false);
+      expect(cookieOf(callback.headers['set-cookie'], LANGUAGE_COOKIE)).toBeUndefined();
+      expect((await client.get('/api/auth/status')).json()).not.toHaveProperty('language');
+    }
   });
 
   it('updates name and role from the token at every sign-in', async () => {
@@ -188,6 +211,8 @@ describe('single sign-on', () => {
     const res = await t.app.inject({ method: 'GET', url: `/auth/oidc/callback?error=access_denied&state=${deniedState}`, headers: { cookie: deniedCookie } });
     expect(res.statusCode).toBe(400);
     expect(res.body).toContain('Single sign-on did not succeed');
+    const finnish = await t.app.inject({ method: 'GET', url: '/auth/oidc/callback?code=c&state=wrong', headers: { 'accept-language': 'fi' } });
+    expect(finnish.body).toContain('<title>Kirjautuminen ei onnistunut – Hinnastotyökalu</title>');
 
     const bad: Record<string, (nonce: string) => Promise<string>> = {
       'wrong nonce': () => provider.sign({ ...claims, nonce: 'not-the-nonce' }),
@@ -275,7 +300,7 @@ describe('configuration and modes', () => {
   it('tells the client about server mode', async () => {
     const t = await makeApp(serverConfig(provider));
     const res = await t.app.inject({ method: 'GET', url: '/api/config' });
-    expect(res.json()).toEqual({ mode: 'server', providerName: 'JSP-IT Business Suite', suiteUrl: SUITE_URL });
+    expect(res.json()).toEqual({ mode: 'server', providerName: 'Business Suite', suiteUrl: SUITE_URL });
     expect(res.headers['cache-control']).toBe('no-store');
     const plain = await makeApp(serverConfig(provider, { OIDC_PROVIDER_NAME: '', SUITE_URL: '' }));
     expect((await plain.app.inject({ method: 'GET', url: '/api/config' })).json()).toEqual({ mode: 'server' });

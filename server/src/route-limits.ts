@@ -1,9 +1,9 @@
-// Rate limits of the routes that call the JSP-IT Business Suite dashboard for the web client: they may refresh the
+// Rate limits of the routes that call the Business Suite dashboard for the web client: they may refresh the
 // person's token at the single sign-on provider and call the dashboard, so a flood of requests must not tie up the
 // server, the provider or the dashboard.
 //
 // The limits count requests per client address. Behind a reverse proxy that does not forward it, such as the one of
-// JSP-IT Business Suite, every person shares one address, so the limits are sized for a whole organisation, not for
+// Business Suite, every person shares one address, so the limits are sized for a whole organisation, not for
 // one browser.
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';

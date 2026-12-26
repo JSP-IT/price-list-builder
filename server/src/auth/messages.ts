@@ -1,7 +1,10 @@
 // Translated pages and texts of the server: why single sign-on did not succeed.
-import { APP_NAME } from '../config.ts';
+import { APP_NAMES } from '../config.ts';
 import type { Language } from '../shared.ts';
 import type { LinkRefusal } from './link.ts';
+
+/** A language from outside (an address, a cookie or the dashboard's answer), or null when it is not one of the app's. */
+export const readLang = (value: unknown): Language | null => (value === 'fi' || value === 'en' ? value : null);
 
 /** Picks Finnish or English from an Accept-Language header, by preference order; English when neither is there. */
 export function pickLang(header: string | undefined, fallback: Language = 'en'): Language {
@@ -55,7 +58,7 @@ export function ssoErrorPage(error: SsoError, lang: Language): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escapeHtml(m.title)} – ${escapeHtml(APP_NAME)}</title>
+<title>${escapeHtml(m.title)} – ${escapeHtml(APP_NAMES[lang])}</title>
 <link rel="stylesheet" href="/auth/oidc/error.css">
 </head>
 <body>

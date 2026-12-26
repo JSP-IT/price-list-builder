@@ -1,9 +1,10 @@
-import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { SUITE_BAR_REFRESH_MS, SUITE_BAR_TIMEOUT_MS, badgeText, checkSuiteBar, loadSuiteBar, useSuiteBar } from '../src/components/SuiteBar';
 import { defaultSettings, emptyCompany } from '../src/domain/defaults';
+import { LANGUAGE_KEY } from '../src/storage/remote';
 
 type Answer = { status?: number; body?: unknown };
 
@@ -11,7 +12,7 @@ const { language: _l, ...settings } = defaultSettings('en');
 const data = () => ({ settings, company: emptyCompany(), templates: [], priceLists: [], versions: { settings: 1, company: 1, templates: {}, priceLists: {} } });
 const status = (extra: Record<string, unknown> = {}) => ({
   user: { name: 'Anna Editor', email: 'anna@example.com', role: 'editor' },
-  sso: { providerName: 'JSP-IT Business Suite' },
+  sso: { providerName: 'Business Suite' },
   suiteUrl: 'https://suite.example.test',
   ssoAuto: false,
   signedOut: false,
@@ -30,7 +31,7 @@ const bar = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-let calls: { method: string; url: string; headers: Record<string, string> }[] = [];
+let calls: { method: string; url: string; headers: Record<string, string>; body: unknown }[] = [];
 
 /** The app's server: the status and the data, and the suite bar as `suite` answers. */
 function server(authStatus: unknown, suite: (method: string, url: string) => Answer | undefined) {
@@ -38,9 +39,9 @@ function server(authStatus: unknown, suite: (method: string, url: string) => Ans
   vi.spyOn(window, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
-    calls.push({ method, url, headers: { ...(init?.headers as Record<string, string>) } });
+    calls.push({ method, url, headers: { ...(init?.headers as Record<string, string>) }, body: init?.body });
     let a: Answer | undefined;
-    if (url === '/api/config') a = { body: { mode: 'server', providerName: 'JSP-IT Business Suite', suiteUrl: 'https://suite.example.test' } };
+    if (url === '/api/config') a = { body: { mode: 'server', providerName: 'Business Suite', suiteUrl: 'https://suite.example.test' } };
     else if (url === '/api/auth/status') a = { body: authStatus };
     else if (method === 'GET' && url === '/api/data') a = { body: data() };
     else a = suite(method, url);
@@ -75,7 +76,7 @@ describe('suite bar in the app', () => {
     const bell = await screen.findByRole('link', { name: 'Notifications, 3 unread' });
     expect(bell).toHaveAttribute('href', 'https://suite.example.test/notifications');
     expect(bell).toHaveTextContent('3');
-    expect(screen.getByRole('link', { name: 'JSP-IT Business Suite' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Business Suite' })).toBeInTheDocument();
     expect(screen.getByText('Warning:')).toBeInTheDocument();
     expect(screen.getByText('Notice:')).toBeInTheDocument();
     expect(screen.getByText(/Maintenance on Friday at 18\./)).toBeInTheDocument();
@@ -137,7 +138,7 @@ describe('suite bar in the app', () => {
     await start();
     await waitFor(() => expect(barCalls()).toHaveLength(1));
     expect(screen.queryByRole('link', { name: /^Notifications/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'JSP-IT Business Suite' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Business Suite' })).toBeInTheDocument();
   });
 
   it('shows nothing when the answer is not a usable bar', async () => {
@@ -155,6 +156,81 @@ describe('suite bar in the app', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(barCalls()).toEqual([]);
     expect(screen.queryByRole('link', { name: /^Notifications/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('the language of the suite', () => {
+  const puts = () => calls.filter((c) => c.method === 'PUT');
+  const suite = (language: unknown, put: Answer = { status: 204 }) => (method: string, url: string) =>
+    method === 'GET' && url === '/api/suite-bar' ? { body: bar({ language }) } : method === 'PUT' && url === '/api/suite-bar/language' ? put : undefined;
+
+  it('is taken into use and saved like a choice in the app, and not told back', async () => {
+    server(status(), suite('fi'));
+    await start();
+    expect(await screen.findByRole('navigation', { name: 'Päävalikko' })).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem(LANGUAGE_KEY)).toBe('fi'));
+    // Asked once more, for the bar's texts in the new language.
+    await waitFor(() => expect(barCalls().map((c) => c.headers['Accept-Language'])).toEqual(['en', 'fi']));
+    // Only this browser: nothing goes to the shared settings.
+    expect(puts()).toEqual([]);
+  });
+
+  it('changes nothing when it is missing or unknown', async () => {
+    for (const language of [undefined, 'sv', 'en']) {
+      server(status(), suite(language));
+      await start();
+      await screen.findByRole('link', { name: 'Notifications, 3 unread' });
+      expect(document.documentElement.lang).toBe('en');
+      expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
+      expect(barCalls()).toHaveLength(1);
+      cleanup();
+    }
+  });
+
+  it('never goes back and forth', async () => {
+    let n = 0;
+    server(status(), (method, url) => (method === 'GET' && url === '/api/suite-bar' ? { body: bar({ language: n++ % 2 ? 'en' : 'fi' }) } : undefined));
+    await start();
+    await waitFor(() => expect(barCalls()).toHaveLength(2));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(barCalls()).toHaveLength(2);
+    expect(document.documentElement.lang).toBe('fi');
+  });
+
+  it('is told to the suite when the person changes it, also when the suite does not answer', async () => {
+    for (const put of [{ status: 204 }, { status: 502, body: {} }]) {
+      localStorage.clear();
+      // The suite's old answer does not turn the choice back.
+      server(status(), suite('en', put));
+      const u = await start();
+      await screen.findByRole('link', { name: 'Notifications, 3 unread' });
+      await u.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'fi');
+      expect(document.documentElement.lang).toBe('fi');
+      await waitFor(() => expect(barCalls()).toHaveLength(3));
+      expect(calls.slice(-2).map((c) => `${c.method} ${c.url}`)).toEqual(['PUT /api/suite-bar/language', 'GET /api/suite-bar']);
+      expect(puts()).toMatchObject([{ body: '{"language":"fi"}', headers: { 'X-Requested-With': 'price-list-builder' } }]);
+      await waitFor(() => expect(localStorage.getItem(LANGUAGE_KEY)).toBe('fi'));
+      expect(document.documentElement.lang).toBe('fi');
+      cleanup();
+    }
+  });
+
+  it('is the app’s own without the suite', async () => {
+    server(status({ suiteBar: false }), suite('en'));
+    const u = await start();
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'fi');
+    await waitFor(() => expect(localStorage.getItem(LANGUAGE_KEY)).toBe('fi'));
+    expect(barCalls()).toEqual([]);
+  });
+
+  it('of the sign-in is used from the first page on, whatever this browser had saved', async () => {
+    localStorage.setItem(LANGUAGE_KEY, 'en');
+    server(status({ language: 'fi' }), suite('fi'));
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Päävalikko' });
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBe('fi');
+    await waitFor(() => expect(barCalls().map((c) => c.headers['Accept-Language'])).toEqual(['fi']));
   });
 });
 

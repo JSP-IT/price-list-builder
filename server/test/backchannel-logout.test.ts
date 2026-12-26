@@ -1,5 +1,5 @@
 // Signing out of the suite ends the app's sessions too: the provider's signed logout token (OpenID Connect Back-Channel
-// Logout, integration contract of JSP-IT Business Suite, "Sign-out from Keycloak").
+// Logout, integration contract of Business Suite, "Sign-out from Keycloak").
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';

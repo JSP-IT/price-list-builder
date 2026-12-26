@@ -20,7 +20,7 @@ npm run licenses       # licences of the production dependencies
 
 ## Rules that stay
 
-- **Works alone.** Price List Builder must work fully without a server, JSP-IT Business Suite or any other application.
+- **Works alone.** Price List Builder must work fully without a server, Business Suite or any other application.
   Every integration is optional, off until it is set, and hidden when it is off.
 - **Operating modes.** Local (the default), Server, Headless and Suite-integrated are supported; Isolated only as local mode,
   and Offline only for an open page. Do not add a service worker, a PWA, a sync engine or password sign-in without a decision of

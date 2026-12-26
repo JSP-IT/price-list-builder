@@ -1,4 +1,4 @@
-// ISOLATED_MODE (integration contract of JSP-IT Business Suite, "Isolated mode"): the server makes no outbound
+// ISOLATED_MODE (integration contract of Business Suite, "Isolated mode"): the server makes no outbound
 // connections. Server mode cannot work without the single sign-on provider, so only local mode can be isolated.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
