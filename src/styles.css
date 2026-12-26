@@ -146,11 +146,11 @@ main:focus {
   padding: 0.5rem 1rem;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
 }
 
 .skip-link:focus {
   top: 0.5rem;
+  box-shadow: var(--shadow-lg);
 }
 
 .muted {

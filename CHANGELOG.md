@@ -24,6 +24,7 @@ All notable changes to this project are documented in this file. The format is b
   and behind a menu button on phones.
 - The settings page no longer scrolls sideways on narrow phones: a long button text goes on two lines, and the VAT rates
   scroll on their own when they do not fit.
+- A grey smudge in the top left corner is gone: it was the shadow of the hidden link that skips to the content.
 
 ### Changed
 
