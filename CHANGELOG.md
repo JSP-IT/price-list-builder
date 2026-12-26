@@ -6,6 +6,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- A command-line tool, `price-list-pdf`, makes the PDF price list from a backup of the app and, if you want, a CSV file of
+  new prices, for example in a monthly scheduled job. The document is the same as from the app. It has a package of its
+  own in the release and is also in the container image; see "PDF price lists from the command line" in the README.
+- `ISOLATED_MODE=true` for the container and the Node.js server: they make no connections to other servers. The app works
+  in local mode as before, and if single sign-on (`OIDC_ISSUER`) is set as well, the server does not start and tells
+  why, so that nobody opens connections by mistake.
+
+### Changed
+
+- The page itself now carries the Content-Security-Policy, which lets it connect only to the address it came from. The
+  protection holds also on web hosts that cannot send headers. A new test in a real browser goes through local mode
+  and checks that nothing is sent anywhere.
+- The README tells which operating modes there are, what works when a connection is missing, and what is exchanged with
+  the other JSP-IT applications.
+
 ## [0.7.2] - 2026-12-26
 
 ### Changed
