@@ -45,7 +45,7 @@ type Who = 'me' | 'maija' | 'juha' | 'anna';
 const PEOPLE: { key: Exclude<Who, 'me'>; name: string; email: string; role: Role }[] = [
   { key: 'maija', name: 'Maija Virtanen', email: 'maija.virtanen@demo.invalid', role: 'editor' },
   { key: 'juha', name: 'Juha Nieminen', email: 'juha.nieminen@demo.invalid', role: 'editor' },
-  { key: 'anna', name: 'Anna Korhonen', email: 'anna.korhonen@demo.invalid', role: 'admin' },
+  { key: 'anna', name: 'Anna Mäkinen', email: 'anna.makinen@demo.invalid', role: 'admin' },
 ];
 
 const COMPANY: Record<Language, Omit<Company, 'logo'>> = {
