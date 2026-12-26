@@ -490,12 +490,14 @@ session has ended), the change stays visible with an explanation, and the app tr
   and the number without any rows (a warning when there are some), each linking to the price lists.
 - `GET /api/suite/feed?date=YYYY-MM-DD&tz=<IANA zone>` gives the dashboard's "Today" feed the price lists created
   or changed during the day (up to now), with who did it, each linking to the price list. Without `date` and `tz`
-  the day is today in the server's time zone.
+  the day is today in the server's time zone. `mine` is `true` for what the person did themselves, which the
+  dashboard's **Only mine** shows.
 - `GET /api/suite/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>` gives the suite's calendars the dated things
   of up to 92 days, as the feed's agenda items. Price lists have no due dates (the validity period is text on the
   document), so the answer is always
   `{"contract": 1, "app": "price-list-builder", "from": ..., "to": ..., "items": []}`. `from` and `to` are
-  required; a missing or invalid value, `to` before `from` or more than 92 days answers 400.
+  required; a missing or invalid value, `to` before `from` or more than 92 days answers 400. The dashboard's `scope=all`
+  adds nothing.
 - `GET /api/suite/catalog?q=<text>&limit=<n>` gives the suite's other apps the priced rows of the price lists, for
   example for Quotation Calculator's "Add from price list", and `?ids=<id>,<id>` looks up rows by id. See
   [Catalog for other apps](#catalog-for-other-apps).

@@ -179,12 +179,12 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     const q = feedQuery.parse(req.query);
     // Without them: today in the app's own time zone.
     const day = { date: q.date ?? localDate(ctx.now()), tz: q.tz ?? serverTimeZone() };
-    return { contract: 1, app: APP_ID, date: day.date, items: suiteFeedItems(ctx.db, person.lang, config.publicUrl ?? '', day, ctx.now()) };
+    return { contract: 1, app: APP_ID, date: day.date, items: suiteFeedItems(ctx.db, person.userId, person.lang, config.publicUrl ?? '', day, ctx.now()) };
   });
 
   /**
    * The dated things of a range of days for the suite's calendars: `?from=YYYY-MM-DD&to=YYYY-MM-DD&tz=<IANA zone>`.
-   * The same items as the feed's agenda items; price lists have none, so the list is empty.
+   * The same items as the feed's agenda items; price lists have none, so the list is empty, also with `scope=all`.
    */
   app.get('/api/suite/agenda', async (req, reply) => {
     const person = await suitePerson(req, reply);

@@ -27,6 +27,8 @@ export interface FeedItem {
   detail?: string;
   tone: Tone;
   url: string;
+  /** Whether the person did this themselves. Price lists have no owner or responsible person. */
+  mine: boolean;
 }
 
 /** The day of the feed: a calendar date and the IANA time zone that defines it. */
@@ -131,16 +133,17 @@ export function suiteAgendaItems(_db: Db, _lang: Language, _publicUrl: string, _
 
 /**
  * The day's agenda items (none: see suiteAgendaItems) and the price lists created or changed during the day, up to
- * now, with who did it. A list created and changed again the same day has both.
+ * now, with who did it. A list created and changed again the same day has both. What the person did is theirs (`mine`),
+ * by their user in this app, never by name.
  */
-export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: FeedDay, now: Date): FeedItem[] {
+export function suiteFeedItems(db: Db, userId: number, lang: Language, publicUrl: string, day: FeedDay, now: Date): FeedItem[] {
   const l = feedLabels[lang];
   const start = new Date(startOfDayInZone(day.date, day.tz)).toISOString();
   const endMs = Math.min(startOfDayInZone(addDays(day.date, 1), day.tz), now.getTime() + 1);
   const end = new Date(Math.max(Date.parse(start), endMs)).toISOString();
   const rows = db
     .prepare(
-      `SELECT r.id, r.data, r.version, r.created_at, r.updated_at, cu.name AS created_by_name, uu.name AS updated_by_name
+      `SELECT r.id, r.data, r.version, r.created_at, r.updated_at, r.created_by, r.updated_by, cu.name AS created_by_name, uu.name AS updated_by_name
          FROM records r
          LEFT JOIN users cu ON cu.id = r.created_by
          LEFT JOIN users uu ON uu.id = r.updated_by
@@ -153,6 +156,8 @@ export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: F
     version: number;
     created_at: string;
     updated_at: string;
+    created_by: number | null;
+    updated_by: number | null;
     created_by_name: string | null;
     updated_by_name: string | null;
   }[];
@@ -161,7 +166,7 @@ export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: F
   for (const r of rows) {
     const list = JSON.parse(r.data) as PriceList;
     const name = list.name.trim() || list.title.trim() || l.unnamed;
-    const add = (what: 'created' | 'changed', at: string, by: string | null) =>
+    const add = (what: 'created' | 'changed', at: string, by: string | null, byId: number | null) =>
       items.push({
         at: Date.parse(at),
         item: {
@@ -173,10 +178,11 @@ export function suiteFeedItems(db: Db, lang: Language, publicUrl: string, day: F
           ...(by ? { detail: clip(fill(what === 'created' ? l.createdBy : l.changedBy, { name: by }), 200) } : {}),
           tone: 'neutral',
           url: listUrl(publicUrl, r.id),
+          mine: byId === userId,
         },
       });
-    if (r.created_at >= start && r.created_at < end) add('created', r.created_at, r.created_by_name);
-    if (r.version > 1 && r.updated_at >= start && r.updated_at < end && r.updated_at !== r.created_at) add('changed', r.updated_at, r.updated_by_name);
+    if (r.created_at >= start && r.created_at < end) add('created', r.created_at, r.created_by_name, r.created_by);
+    if (r.version > 1 && r.updated_at >= start && r.updated_at < end && r.updated_at !== r.created_at) add('changed', r.updated_at, r.updated_by_name, r.updated_by);
   }
   return items
     .sort(byTime)
