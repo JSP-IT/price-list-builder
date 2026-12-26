@@ -8,13 +8,14 @@ import { APP_ID } from '../config.ts';
 import type { AppContext } from '../http.ts';
 import { cookie, parseCookies, sessionCookie } from '../http.ts';
 import { linkIdentity } from '../auth/link.ts';
-import { pickLang, SSO_ERROR_CSS, ssoErrorPage, type SsoError } from '../auth/messages.ts';
+import { pickLang, readLang, SSO_ERROR_CSS, ssoErrorPage, type SsoError } from '../auth/messages.ts';
 import { LogoutTokenError, OidcUnavailableError, roleFromToken, safeNext, type Identity } from '../auth/oidc.ts';
 import { createSession, endProviderSessions, ROLES, SESSION_COOKIE, type Role } from '../auth/sessions.ts';
 import { daysBetween, isTimeZone, localDate, serverTimeZone } from '../services/dates.ts';
 import { catalogItems, DEFAULT_LIMIT, ITEM_ID, MAX_IDS, MAX_LIMIT, MAX_QUERY_LENGTH } from '../services/catalog.ts';
 import { addDemo, demoStatus, removeDemo, type DemoStatus } from '../services/demo.ts';
 import { MAX_AGENDA_DAYS, suiteAgendaItems, suiteFeedItems, suiteSummaryItems } from '../services/suite.ts';
+import { LANGUAGE_COOKIE } from './auth.ts';
 import { blockingCounts, EXPORT_FORMAT, EXPORT_FORMAT_VERSION, exportDocument, ImportError, importDocument, importedFrom, readImport } from '../services/suite-export.ts';
 import { isIsoDate, type Language } from '../shared.ts';
 
@@ -108,13 +109,13 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
   const policy = { idleMinutes: config.sessionIdleMinutes, maxHours: config.sessionMaxHours };
   const oidcCookie = (value: string, maxAge: number) => cookie(OIDC_COOKIE, value, config, maxAge, 'Lax', '/auth/oidc');
 
-  const errorPage = (req: FastifyRequest, reply: FastifyReply, status: number, error: SsoError, cookies: string[] = []) => {
+  const errorPage = (req: FastifyRequest, reply: FastifyReply, status: number, error: SsoError, lang: Language | null, cookies: string[] = []) => {
     if (cookies.length) reply.header('Set-Cookie', cookies);
     return reply
       .status(status)
       .header('Cache-Control', 'no-store')
       .type('text/html; charset=utf-8')
-      .send(ssoErrorPage(error, pickLang(req.headers['accept-language'])));
+      .send(ssoErrorPage(error, lang ?? pickLang(req.headers['accept-language'])));
   };
 
   // In a scope of its own: only this route takes a form.
@@ -122,16 +123,21 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
 
   app.get('/auth/oidc/error.css', async (_req, reply) => reply.type('text/css; charset=utf-8').send(SSO_ERROR_CSS));
 
-  /** Starts single sign-on: the authorization code flow with PKCE, state and nonce. */
+  /**
+   * Starts single sign-on: the authorization code flow with PKCE, state and nonce. `next` is the page to return to and
+   * `lang` the language chosen in the suite, which the first page is then in.
+   */
   app.get('/auth/oidc/login', async (req, reply) => {
-    const pending = ctx.pendingLogins.begin(safeNext((req.query as { next?: unknown }).next));
-    if (!pending) return errorPage(req, reply, 503, 'unavailable');
+    const { next, lang: asked } = req.query as { next?: unknown; lang?: unknown };
+    const lang = readLang(asked);
+    const pending = ctx.pendingLogins.begin(safeNext(next), lang);
+    if (!pending) return errorPage(req, reply, 503, 'unavailable', lang);
     let target: string;
     try {
       target = await ctx.oidc.authorizationUrl(pending);
     } catch (err) {
       req.log.warn({ err }, 'single sign-on provider not reachable');
-      return errorPage(req, reply, 503, 'unavailable');
+      return errorPage(req, reply, 503, 'unavailable', lang);
     }
     return reply.header('Set-Cookie', oidcCookie(pending.state, 600)).header('Cache-Control', 'no-store').redirect(target, 303);
   });
@@ -145,23 +151,23 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     const expected = parseCookies(req.headers.cookie)[OIDC_COOKIE] ?? '';
     // The state must be the one this browser started with, and each state works once.
     const pending = state && sameString(state, expected) ? ctx.pendingLogins.finish(state) : null;
-    if (!pending) return errorPage(req, reply, 400, 'failed', cookies);
+    if (!pending) return errorPage(req, reply, 400, 'failed', null, cookies);
     if (params.has('error')) {
       req.log.info({ error: params.get('error') }, 'single sign-on refused by the provider');
-      return errorPage(req, reply, 400, 'failed', cookies);
+      return errorPage(req, reply, 400, 'failed', pending.lang, cookies);
     }
     let result: Awaited<ReturnType<typeof ctx.oidc.finish>>;
     try {
       result = await ctx.oidc.finish(query, pending);
     } catch (err) {
-      if (err instanceof OidcUnavailableError) return errorPage(req, reply, 503, 'unavailable', cookies);
+      if (err instanceof OidcUnavailableError) return errorPage(req, reply, 503, 'unavailable', pending.lang, cookies);
       req.log.warn({ err }, 'single sign-on failed');
-      return errorPage(req, reply, 400, 'failed', cookies);
+      return errorPage(req, reply, 400, 'failed', pending.lang, cookies);
     }
     const link = linkIdentity(ctx.db, result.identity, roleFromToken(result.identity.roles, ROLES), ctx.now());
     if (!link.ok) {
       req.log.info({ reason: link.reason }, 'single sign-on refused');
-      return errorPage(req, reply, 403, link.reason, cookies);
+      return errorPage(req, reply, 403, link.reason, pending.lang, cookies);
     }
     const token = createSession(ctx.db, link.userId, policy, ctx.now(), result.idToken);
     // Kept in the session (sealed) for calls to the suite's dashboard (SUITE_URL); never sent to the browser.
@@ -169,6 +175,8 @@ export async function registerSsoRoutes(app: FastifyInstance, ctx: AppContext): 
     // The browser sends the SameSite=Strict session cookie from the next same-site request on, which is the web
     // client's first API call after this redirect.
     cookies.push(sessionCookie(token, config, config.sessionMaxHours * 3600));
+    // The language is kept in the browser, so the page takes it from its first session answer (GET /api/auth/status).
+    if (pending.lang) cookies.push(cookie(LANGUAGE_COOKIE, pending.lang, config, 600, 'Lax'));
     return reply.header('Set-Cookie', cookies).header('Cache-Control', 'no-store').redirect(pending.next, 303);
   });
 

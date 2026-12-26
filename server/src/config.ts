@@ -51,7 +51,8 @@ export interface OidcConfig {
 
 /** The app's id: its repository name. The client id at the provider when OIDC_CLIENT_ID is not set. */
 export const APP_ID = 'price-list-builder';
-export const APP_NAME = 'Price List Builder';
+/** The app's name in each language. */
+export const APP_NAMES = { en: 'Price List Builder', fi: 'Hinnastotyökalu' } as const;
 
 /**
  * The app's version, from the server's package.json: the nearest one above this module, both when it runs from the

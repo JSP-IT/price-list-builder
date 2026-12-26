@@ -21,6 +21,8 @@ export interface AuthStatus {
   /** Go to single sign-on without asking: not right after sign-out, and at most once a minute (loop guard). */
   ssoAuto: boolean;
   signedOut: boolean;
+  /** The language chosen in the suite, once after a sign-in that named it. */
+  language?: string;
   /** The suite bar (notification bell and administrators' messages) is on: SUITE_URL with single sign-on. */
   suiteBar?: boolean;
 }

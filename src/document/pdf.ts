@@ -26,8 +26,10 @@ export async function renderLayout(layout: DocumentLayout, input: DocumentInput,
   pdf.setTitle(layout.title || 'Price list', { showInWindowTitleBar: true });
   if (input.company.name.trim()) pdf.setAuthor(input.company.name.trim());
   pdf.setLanguage(input.list.language === 'fi' ? 'fi-FI' : 'en-GB');
-  pdf.setCreator('Price List Builder');
-  pdf.setProducer('Price List Builder');
+  // The app's name in the language of the document.
+  const creator = input.list.language === 'fi' ? 'Hinnastotyökalu' : 'Price List Builder';
+  pdf.setCreator(creator);
+  pdf.setProducer(creator);
   pdf.setCreationDate(date);
   pdf.setModificationDate(date);
 

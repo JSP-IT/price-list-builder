@@ -4,6 +4,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../http.ts';
 import { cookie, parseCookies, sessionCookie } from '../http.ts';
+import { readLang } from '../auth/messages.ts';
 import { deleteSession, SESSION_COOKIE, sessionIdToken } from '../auth/sessions.ts';
 
 const COOKIE_PREFIX = SESSION_COOKIE.split('_')[0];
@@ -11,6 +12,8 @@ const COOKIE_PREFIX = SESSION_COOKIE.split('_')[0];
 export const SSO_AUTO_COOKIE = `${COOKIE_PREFIX}_sso_auto`;
 /** Set at sign-out. The client then says so and does not go to single sign-on by itself. */
 export const SIGNED_OUT_COOKIE = `${COOKIE_PREFIX}_signed_out`;
+/** Set at a sign-in that named a language: carries it to the page once. */
+export const LANGUAGE_COOKIE = `${COOKIE_PREFIX}_lang`;
 
 export async function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): Promise<void> {
   const { config } = ctx;
@@ -24,8 +27,12 @@ export async function registerAuthRoutes(app: FastifyInstance, ctx: AppContext):
     const ssoAuto = !req.user && !signedOut && !cookies[SSO_AUTO_COOKIE];
     if (ssoAuto) reply.header('Set-Cookie', flag(SSO_AUTO_COOKIE, '1', 60));
     else if (req.user && cookies[SIGNED_OUT_COOKIE]) reply.header('Set-Cookie', flag(SIGNED_OUT_COOKIE, '', 0));
+    // The language chosen in the suite, told once: from then on the page keeps it like the person's own choice.
+    const language = req.user ? readLang(cookies[LANGUAGE_COOKIE]) : null;
+    if (language) reply.header('Set-Cookie', flag(LANGUAGE_COOKIE, '', 0));
     return {
       user: req.user ? { name: req.user.name, email: req.user.email, role: req.user.role } : null,
+      ...(language ? { language } : {}),
       sso: { providerName: ctx.oidc.settings.providerName },
       suiteUrl: config.suiteUrl,
       // The suite bar (bell and messages) may be shown: SUITE_URL with single sign-on. The page asks /api/suite-bar.

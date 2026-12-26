@@ -11,6 +11,7 @@ Create **professional price lists** for your products and services in the browse
 and logo**, pick or design a **template**, and watch the **live preview** while you type. When it looks right,
 **export a PDF** to send or print. Rows can be **imported from CSV**, lists exported to CSV, and everything backed
 up as **JSON**. The interface is in **Finnish and English**, and each price list can be printed in either language.
+In Finnish the app is called *Hinnastotyökalu*.
 
 It works on its own, without a server, an account or any other application: the price lists stay in your own
 browser. An organisation can also share them on its own server with single sign-on. See
@@ -209,7 +210,7 @@ data.
 |---|---|---|---|
 | [Quotation Calculator](https://github.com/JSP-IT/quotation-calculator) | Price list rows for quotations | **Out:** name, description, unit, price, currency, VAT rate and a link to the price list. Nothing comes back. | Both in the same suite; `SUITE_CATALOG_URL` in Quotation Calculator, nothing here |
 | [JSP-IT Business Suite](https://github.com/JSP-IT/jsp-business-suite) dashboard | Numbers and the day's changes | **Out:** the number of price lists, of those changed lately and of those without rows, and who created or changed a list today | Single sign-on of the suite |
-| JSP-IT Business Suite dashboard | Notification bell and administrators' messages | **In:** the person's number of unread notifications and the messages. **Out:** that a message was dismissed | `SUITE_URL` |
+| JSP-IT Business Suite dashboard | Notification bell and administrators' messages | **In:** the person's number of unread notifications, the messages and the person's language. **Out:** that a message was dismissed, and the language the person chose here | `SUITE_URL` |
 | JSP-IT Business Suite dashboard | Example data, and moving to another installation | **Out:** all shared data, when an administrator exports it. **In:** the same data, or the example data | The `admin` role |
 | Any program | Files | **Out:** PDF, CSV and JSON backup. **In:** CSV rows and JSON backup | None; works also in local mode |
 
@@ -436,7 +437,7 @@ All settings are environment variables. None is needed in local mode.
 | `PUBLIC_URL` | – | The app's public address, for example `https://prices.example.com`. Required in server mode: the sign-in redirect addresses and the links of the suite summary, feed and catalog are built from it. |
 | `OIDC_CLIENT_ID` | `price-list-builder` | The app's client id at the provider. |
 | `OIDC_CLIENT_SECRET` | – | The client secret. Required in server mode, or `OIDC_CLIENT_SECRET_FILE`, a file that holds it. |
-| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `JSP-IT Business Suite`. |
+| `OIDC_PROVIDER_NAME` | – | Name on the sign-in button, for example `Business Suite`. |
 | `SUITE_URL` | – | Address of the JSP-IT Business Suite dashboard, linked from the app's header. With single sign-on it also switches on the suite's notification bell and messages. See [Notifications and messages in the suite](#notifications-and-messages-in-the-suite). |
 | `SUITE_INTERNAL_URL` | `SUITE_URL` | The dashboard's address as the app's server reaches it, for example inside the suite's network. Used only with `SUITE_URL`. |
 | `DATABASE_PATH` | `/data/price-list-builder.db` | The SQLite database, created on first start. Not used in local mode. |
@@ -471,8 +472,9 @@ every sign-in. With several roles the most privileged one counts.
 | `admin` | Also change the company details and logo, the shared settings (VAT rates, default VAT rate, currency and template for new price lists), import a backup that replaces the shared data, and delete all data. |
 
 A person without any of the three roles gets a "no access" page. The server checks the role on every request; the
-web page only hides or disables what the role may not do. The interface language is a personal choice kept in each
-person's browser.
+web page only hides or disables what the role may not do. The interface language is personal and kept in each
+person's browser; with `SUITE_URL` it is the one the person has chosen in JSP-IT Business Suite, and choosing another in
+the app changes it in the whole suite.
 
 When two people change the same price list at the same time, the second save is refused, and that person's page
 shows the latest version with the note "Someone else changed this; showing the latest version." The page also
@@ -538,6 +540,12 @@ non-negative count, at most 10 messages with an id, `info` or `warning`, 1 to 50
 `POST /api/suite-bar/messages/{id}/dismiss` (with the session cookie and the `X-Requested-With` header) forwards a
 dismissal to the dashboard and always answers 204.
 
+The suite has one **language** for a person. The dashboard's links to `/auth/oidc/login` have `lang=fi` or `lang=en` beside
+`next`: the app sends it to the sign-in service as `ui_locales`, and the first page is already in it. The bar's answer
+has the language too, and an open page changes to it in place. When the person changes the language in the app,
+`PUT /api/suite-bar/language` tells it to the dashboard with the person's own token; if that fails, the app still
+changes. The language is only ever saved in the person's own browser, never in the shared data.
+
 The provider's access and refresh tokens are kept only on the server, and only when `SUITE_URL` is set: encrypted
 (AES-256-GCM with a key derived from the client secret) in the session's row of the database. They never reach the
 browser. An access token that expires within 30 seconds is refreshed first, one refresh per session at a time; a
@@ -545,7 +553,7 @@ refused refresh drops the tokens, and the tokens are deleted with the session at
 
 When there is no bar (no `SUITE_URL`, a session without tokens, a refused refresh, or the dashboard refused, was
 too slow or answered something else), `GET /api/suite-bar` answers 204: no bell and no banners, and the link back
-to the suite stays as it is. The person is never asked to sign in for the bar. Both routes are rate limited per
+to the suite stays as it is. The person is never asked to sign in for the bar. The routes are rate limited per
 client address.
 
 The app has no notifications of its own for the suite's bell: the price lists are shared by the whole organisation
@@ -715,6 +723,7 @@ The web page uses a small JSON API; every request needs the session cookie, and 
 | `POST /api/backup` | admin | Replaces all shared data with a backup |
 | `GET /api/suite-bar` | viewer | The suite's notification count and administrators' messages, or 204 when there is no bar |
 | `POST /api/suite-bar/messages/<id>/dismiss` | viewer | Dismisses an administrators' message; always 204 |
+| `PUT /api/suite-bar/language` with `{language}` | viewer | Tells the suite the language (`fi` or `en`) the person chose in the app |
 | `GET /healthz` | – | Health check |
 
 Every record is validated with the same code as backups and CSV imports in the web page. The suite endpoints

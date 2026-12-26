@@ -19,6 +19,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- The app follows the language chosen in JSP-IT Business Suite: it opens in that language and stays in it. Changing the
+  language in the app changes it in the whole suite, and restoring a backup in server mode no longer changes it.
 - The header fits at every width. In server mode its parts were on top of each other on tablets and small laptops, and
   the last page of the menu was cut on phones. The menu is now on a row of its own when there is no room beside it,
   and behind a menu button on phones.
@@ -28,8 +30,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- The link back to JSP-IT Business Suite is now always the first item of the header, as in the suite's other apps, and has
-  a shorter text on narrow screens.
+- The link back to JSP-IT Business Suite is now always the first item of the header, as in the suite's other apps, and
+  always says **Business Suite**. On narrow screens it is on a thin row of its own above the app's name.
+- In Finnish, the app is called *Hinnastotyökalu* everywhere, as the other apps of JSP-IT Business Suite have their Finnish
+  names. Earlier the sign-in error page and the information of a Finnish PDF price list had the English name.
 - The dashboard's Today in JSP-IT Business Suite can show only your own changes of the price lists (**Only my tasks**).
 - The page itself now carries the Content-Security-Policy, which lets it connect only to the address it came from. The
   protection holds also on web hosts that cannot send headers. A new test in a real browser goes through local mode

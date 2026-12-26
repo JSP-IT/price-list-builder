@@ -5,7 +5,7 @@
 // Texts are rendered as plain text.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, ExternalLink, X } from 'lucide-react';
-import type { Language } from '../domain/types';
+import { LANGUAGES, type Language } from '../domain/types';
 import { useI18n } from '../i18n';
 import { api } from '../storage/remote';
 
@@ -27,6 +27,8 @@ export interface SuiteBarState {
   complete: boolean;
   panelUrl: string;
   messages: SuiteBarMessage[];
+  /** The language the person has chosen in the suite, or null when it is not known. */
+  language: Language | null;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -53,7 +55,7 @@ export function checkSuiteBar(body: unknown): SuiteBarState | null {
     const link = typeof m.link === 'string' && isHttpUrl(m.link) ? m.link : null;
     messages.push({ id: m.id, severity: m.severity === 'warning' ? 'warning' : 'info', text: m.text, link });
   }
-  return { unread, unreadText: unreadText.slice(0, 40), complete: body.complete !== false, panelUrl, messages };
+  return { unread, unreadText: unreadText.slice(0, 40), complete: body.complete !== false, panelUrl, messages, language: LANGUAGES.find((l) => l === body.language) ?? null };
 }
 
 /** The number on the badge: 99+ above 99. */
@@ -83,17 +85,34 @@ export async function loadSuiteBar(language: Language): Promise<SuiteBarState | 
  * The bar while `enabled`: asked after the page has appeared, again every five minutes while the tab is visible, and
  * again when the language changes. `announcement` is the count in words when it grew while the page was open, for a
  * polite live region.
+ *
+ * The suite has one language for a person. When the answer has another one than the page, `onLanguage` takes it into
+ * use. A change of `language` that did not come that way is the person's own choice: it is told to the suite first, and
+ * then the bar is asked again for its texts.
  */
-export function useSuiteBar(enabled: boolean, language: Language) {
+export function useSuiteBar(enabled: boolean, language: Language, onLanguage?: (language: Language) => void) {
   const [bar, setBar] = useState<SuiteBarState | null>(null);
   const [dismissed, setDismissed] = useState<number[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const lastUnread = useRef<number | null>(null);
+  /** The language of the page when the bar was asked last. */
+  const pageLanguage = useRef<Language | null>(null);
+  /** The language the suite told last. Followed only when it changes, so that a choice the suite did not get stays. */
+  const suiteLanguage = useRef<Language | null>(null);
+  /** The language that `onLanguage` was given and the page has not changed to yet. */
+  const followed = useRef<Language | null>(null);
+  /** Choices are told one after another, so that the last one stays. */
+  const telling = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     if (!enabled) return undefined;
+    const changed = pageLanguage.current !== null && pageLanguage.current !== language;
+    const chosen = changed && language !== followed.current;
+    pageLanguage.current = language;
+    followed.current = null;
     let active = true;
-    const load = async () => {
+    let asking = !chosen;
+    const load = async (follow: boolean) => {
       const next = await loadSuiteBar(language);
       if (!active) return;
       if (next) {
@@ -101,16 +120,31 @@ export function useSuiteBar(enabled: boolean, language: Language) {
         lastUnread.current = next.unread;
       }
       setBar(next);
+      const told = next?.language;
+      if (!told || told === suiteLanguage.current) return;
+      suiteLanguage.current = told;
+      if (!follow || told === language || !onLanguage) return;
+      followed.current = told;
+      onLanguage(told);
     };
-    void load();
+    const tell = async () => {
+      telling.current = telling.current.then(() => api('PUT', '/api/suite-bar/language', { language })).catch(() => undefined);
+      await telling.current;
+      if (!active) return;
+      asking = true;
+      await load(false);
+    };
+    // The answer that follows a change never changes the language again: it could be from before the change, and the page
+    // and the suite could take turns.
+    void (chosen ? tell() : load(!changed));
     const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'hidden') void load();
+      if (asking && document.visibilityState !== 'hidden') void load(true);
     }, SUITE_BAR_REFRESH_MS);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [enabled, language]);
+  }, [enabled, language, onLanguage]);
 
   /** Removes the banner on this page at once and tells the dashboard; a failure changes nothing here. */
   const dismiss = useCallback((id: number) => {

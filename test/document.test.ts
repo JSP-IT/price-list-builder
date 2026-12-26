@@ -175,7 +175,8 @@ describe('PDF export', () => {
     expect(pdf.getPageCount()).toBe(layoutDocument(input).pages.length);
     expect(pdf.getTitle()).toBe('Iso hinnasto');
     expect(pdf.getAuthor()).toBe('Kirkas Kiinteistöpalvelut Oy');
-    expect(pdf.getCreator()).toBe('Price List Builder');
+    // The app's name in the language of the document.
+    expect(pdf.getCreator()).toBe('Hinnastotyökalu');
     expect(pdf.getCreationDate()?.toISOString()).toBe('2027-01-02T03:04:05.000Z');
     const { width, height } = pdf.getPage(0).getSize();
     expect(width).toBeCloseTo(595.28);

@@ -73,8 +73,8 @@ describe('server mode detection', () => {
     mockFetch(() => ({ body: { mode: 'local' } }));
     expect(await detectServerMode()).toBeNull();
     vi.restoreAllMocks();
-    const calls = mockFetch(() => ({ body: { mode: 'server', providerName: 'JSP-IT Business Suite' } }));
-    expect(await detectServerMode()).toEqual({ mode: 'server', providerName: 'JSP-IT Business Suite' });
+    const calls = mockFetch(() => ({ body: { mode: 'server', providerName: 'Business Suite' } }));
+    expect(await detectServerMode()).toEqual({ mode: 'server', providerName: 'Business Suite' });
     expect(calls[0]!.url).toBe('/api/config');
   });
 
@@ -186,7 +186,8 @@ describe('the remote database', () => {
     const calls = mockFetch((method, url) => (method === 'POST' && url === '/api/backup' ? { body: serverData(shared, [list]) } : undefined));
     const stored = await new RemoteDatabase('en').replaceAll({ settings: { ...shared, language: 'fi' }, company: emptyCompany(), templates: [], priceLists: [list] });
     expect(calls[0]!.body).toMatchObject({ format: 'price-list-builder-backup', version: 1, settings: { language: 'fi' }, priceLists: [list] });
-    expect(stored.settings.language).toBe('fi');
+    // The person's language is not part of the shared data: it stays.
+    expect(stored.settings.language).toBe('en');
     expect(stored.priceLists).toEqual([list]);
   });
 });
