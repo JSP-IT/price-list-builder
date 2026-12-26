@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-26
+
 ### Changed
 
 - The example data that JSP-IT Business Suite adds is now that of the example company the suite's apps share: its
@@ -157,7 +159,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.5.1...v0.6.0
