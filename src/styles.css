@@ -1527,13 +1527,13 @@ details.card[open] > summary {
   }
 }
 
-/* Phones: the tools on a row of their own. */
+/* Phones: with a server the header also has the notifications and the sign-out, so the tools get a row of their own. */
 @media (max-width: 560px) {
-  :root {
+  :root:has(.app-header-server) {
     --header-h: 96px;
   }
 
-  .header-tools {
+  .app-header-server .header-tools {
     flex-basis: 100%;
     justify-content: flex-end;
   }
