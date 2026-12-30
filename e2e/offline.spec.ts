@@ -188,7 +188,7 @@ test('a new version replaces the old one without disturbing an open page or the 
   expect(new Set([first, second, third].map(versionOf)).size).toBe(3);
   expect(pdfPart(second)).not.toBe(pdfPart(first));
 
-  let site = await serveStatic(first);
+  let site = await serveStatic(first, await freePort());
   const { context, page } = await startBrowser(testInfo);
   const move = async (dir: string | null) => {
     await site.close();
