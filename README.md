@@ -18,8 +18,8 @@ up as **JSON**. The interface is in **Finnish and English**, and each price list
 In Finnish the app is called *Hinnastotyökalu*.
 
 It works on its own, without a server, an account or any other application: the price lists stay in your own
-browser. An organisation can also share them on its own server with single sign-on. See
-[Operating Modes and Deployment Options](#operating-modes-and-deployment-options).
+browser, and after the first visit the page works **offline** too. An organisation can also share them on its own
+server with single sign-on. See [Operating Modes and Deployment Options](#operating-modes-and-deployment-options).
 
 ![The price list editor with the live preview](docs/screenshots/editor.png)
 
@@ -153,7 +153,7 @@ where everything stays in your own browser; the server that serves the page only
 | Standalone | Supported | The default. Every function of the price lists works without the suite or any other application. |
 | Server | Supported | Optional. `OIDC_ISSUER` turns it on: one shared set of price lists on your server, with single sign-on and roles. See [Server mode](#server-mode). |
 | Local | Supported | The default. The data is in the browser of one device, and the page connects only to the address it came from. |
-| Offline | Partially supported | A page that is already open goes on working and saving in local mode. Opening or reloading the page needs the web server: there is no offline start, by design. |
+| Offline | Supported **from version 0.9.0** | In local mode after the first visit: the browser keeps a copy of the app, so it also opens without a network. Needs HTTPS or `localhost`. See [Offline use](#offline-use). Server mode does not work offline. |
 | Isolated | Partially supported **from version 0.8.0** | Local mode makes no outbound connections, and `ISOLATED_MODE=true` makes sure that a container stays that way. The shared server mode needs single sign-on, so it cannot be isolated. |
 | Headless | Supported **from version 0.8.0** | A command-line tool makes the PDF from a backup and a CSV file. See [PDF price lists from the command line](#pdf-price-lists-from-the-command-line). |
 | Suite-integrated | Supported | Optional, in server mode as a part of [Business Suite](https://github.com/JSP-IT/jsp-business-suite). See [Integrations with other JSP-IT applications](#integrations-with-other-jsp-it-applications). |
@@ -162,7 +162,7 @@ where everything stays in your own browser; the server that serves the page only
 |---|---|---|
 | Needs a server | Any static web server, or the container | The container and an OpenID Connect provider |
 | Internet | Not needed | Not needed when the provider is in your own network |
-| Local network | Only to load the page | Yes, all the time |
+| Local network | Only for the first visit and new versions | Yes, all the time |
 | Sign-in | None | Single sign-on only |
 | Where the data is | The browser's IndexedDB on this device | SQLite in the `/data` volume of your server |
 | Data this app owns | Price lists, templates, the company details and logo printed on them, VAT rates | The same, shared by the organisation |
@@ -174,8 +174,8 @@ where everything stays in your own browser; the server that serves the page only
 | Not available | What happens |
 |---|---|
 | Internet | Nothing changes, as long as your own web server and, in server mode, the sign-in provider can be reached. |
-| The web server, local mode | An open page goes on working and saving. The first PDF export after loading the page needs one more file of the app, so it can fail until the server is back. The page cannot be reloaded; the data is safe in the browser. |
-| The app's server, server mode | A change that could not be saved stays visible, and the page tries again. Do not close the page before it is saved. |
+| The network or the web server, local mode | After the first visit everything works, also after closing and reopening the page: see [Offline use](#offline-use). |
+| The app's server, server mode | A change that could not be saved stays visible, and the page tries again. Do not close the page before it is saved. A page opened then says that the server cannot be reached; it never shows empty local price lists instead. |
 | The sign-in provider, server mode | Nobody new can sign in. Those who are signed in go on until their session ends. |
 | The suite's dashboard | The notification bell and the administrators' messages are missing. Everything else works. |
 
@@ -349,6 +349,22 @@ anywhere. Clearing the browser's site data for the page deletes it, and another 
 **In server mode** the data is stored on the server and shared by the organisation (see
 [Server mode](#server-mode)). Everyone who may sign in can export the same JSON backup of the shared data;
 administrators can import one, which replaces the shared data for everyone.
+
+### Offline use
+
+From version 0.9.0, **local mode** works without a network connection after the first visit. The browser keeps a copy of
+the application's files (a service worker, `sw.js`), so the page opens also when the network or the web server is away
+and after the browser has been closed. The price lists can be viewed and changed, and PDF and CSV files and backups are made as usual.
+
+- **What it needs:** one visit with a connection, over **HTTPS** or on `localhost`. Browsers allow no offline copy on
+  other plain `http://` addresses; there an open page goes on working, but it cannot be opened again without the server.
+- **New versions** come by themselves when the page is opened with a connection. An open page is never changed or
+  reloaded in the middle of work, and a version that did not arrive as a whole is not taken into use. Your price lists
+  and settings are not touched.
+- **What is stored:** only the application's own files. The price lists are in IndexedDB as before, and clearing the site's data
+  in the browser deletes both, so export a backup regularly.
+- **Server mode does not work offline.** Nothing shared is stored in the browser: without the server the page says that
+  the server cannot be reached, and never shows the shared price lists or empty local price lists instead.
 
 ## Sample price lists
 
@@ -737,7 +753,7 @@ cookie and need no `X-Requested-With` header.
 ## Deployment
 
 In local mode the application is a static site: `npm run build` (or a release archive) produces `index.html`, an
-`assets` folder and `favicon.svg`. It uses relative paths and hash-based addresses (`#/lists/…`), so it works from
+`assets` folder, `favicon.svg` and the service worker `sw.js`. It uses relative paths and hash-based addresses (`#/lists/…`), so it works from
 any folder or subpath and needs no rewrite rules. Serve it over **HTTPS**; browsers keep IndexedDB data per origin
 (scheme, host and port), so keep the same address once people use it.
 
@@ -774,7 +790,11 @@ prices.example.com {
 from version 0.8.0 `index.html` carries the same Content-Security-Policy itself. Only `frame-ancestors`, which stops other sites
 from showing the app in a frame, needs the header.
 
-**Offline use on one computer:** run `npx vite preview` after `npm run build`, or any local static file server.
+**The service worker** (`sw.js`, for [offline use](#offline-use)) needs no settings of its own: the policy above allows it,
+and browsers check it for a new version on every visit. If your server sends a `Cache-Control` header, send `no-cache`
+for `index.html` and `sw.js`, as [nginx.conf](nginx.conf) and the Docker image do.
+
+**On one computer without a web server:** run `npx vite preview` after `npm run build`, or any local static file server.
 Opening `index.html` directly from the file system does not work, because browsers do not load JavaScript modules
 from `file://` addresses.
 
@@ -789,7 +809,7 @@ npm run lint         # ESLint
 npm run typecheck    # TypeScript
 npm test             # Vitest: money, VAT, CSV, storage, backups, logo validation, layout, PDF, UI and server tests
 npm run build        # static site in dist/, the command-line tool in cli/dist/ and the server in server/dist/
-npm run test:e2e     # builds, then tests local mode and the command-line tool in Chromium (Playwright)
+npm run test:e2e     # builds, then tests local mode, offline use and the command-line tool in Chromium (Playwright)
 npm run licenses     # licence check of production dependencies
 ```
 
@@ -817,7 +837,7 @@ Project layout:
 | `src/components`, `src/pages` | React user interface |
 | `src/i18n` | Finnish and English texts |
 | `cli` | The command-line tool; its rules come from `src` |
-| `e2e` | Browser tests: local mode connects nowhere, and the tool makes the same PDF as the app |
+| `e2e` | Browser tests: local mode connects nowhere and works offline, server mode stores nothing shared in the browser, and the tool makes the same PDF as the app |
 | `server/src` | The server: settings, single sign-on, sessions, SQLite database, API and suite endpoints |
 | `server/test` | Server tests with a stand-in OpenID Connect provider |
 | `scripts/screenshots.mjs` | Recreates the README screenshots and the sample files |

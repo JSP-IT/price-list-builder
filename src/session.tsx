@@ -3,7 +3,7 @@
 // also change templates and price lists, and administrators also the shared settings and company details.
 
 import { createContext, useContext } from 'react';
-import { api } from './storage/remote';
+import { api, RemoteError } from './storage/remote';
 
 export type Role = 'viewer' | 'editor' | 'admin';
 
@@ -68,18 +68,46 @@ export function useAccess(): Access {
 }
 
 /**
- * Asks the app's own server whether it runs in server mode. A static web server answers 404 or an HTML page, and the
- * page may have no server at all: all of these mean local mode (null).
+ * Remembered in this browser while the server says server mode. The page also opens without a connection (sw.js), and it
+ * must not then start empty local price lists in place of the shared ones.
+ */
+export const SERVER_MODE_KEY = 'price-list-builder.server';
+
+function remembered(): boolean {
+  try {
+    return localStorage.getItem(SERVER_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function remember(server: boolean): void {
+  try {
+    if (server) localStorage.setItem(SERVER_MODE_KEY, '1');
+    else localStorage.removeItem(SERVER_MODE_KEY);
+  } catch {
+    // Storage may be unavailable (private browsing).
+  }
+}
+
+/**
+ * Asks the app's own server whether it runs in server mode. A static web server answers with the build's file, 404 or an
+ * HTML page, and the page may have no server at all, as when it is opened offline: all of these mean local mode (null).
+ * When this browser has used the app in server mode, a server that does not answer or fails throws a RemoteError instead.
  */
 export async function detectServerMode(): Promise<ServerConfig | null> {
+  let res: Response;
   try {
-    const res = await fetch('/api/config', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
-    if (!res.ok) return null;
-    const body = (await res.json()) as unknown;
-    return body && typeof body === 'object' && (body as { mode?: unknown }).mode === 'server' ? (body as ServerConfig) : null;
+    res = await fetch('/api/config', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
   } catch {
+    if (remembered()) throw new RemoteError(0, 'network', 'The server cannot be reached');
     return null;
   }
+  if (res.status >= 500 && remembered()) throw new RemoteError(res.status, 'unavailable', 'The server is not available');
+  const body = res.ok ? ((await res.json().catch(() => null)) as unknown) : null;
+  const server = body && typeof body === 'object' && (body as { mode?: unknown }).mode === 'server' ? (body as ServerConfig) : null;
+  remember(server !== null);
+  return server;
 }
 
 export function authStatus(): Promise<AuthStatus> {

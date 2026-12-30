@@ -297,6 +297,7 @@ describe('the web client and security headers', () => {
       writeFileSync(join(dir, 'index.html'), '<!doctype html><div id="root"></div>');
       mkdirSync(join(dir, 'assets'));
       writeFileSync(join(dir, 'assets', 'index-abc123.js'), 'console.log(1)');
+      writeFileSync(join(dir, 'sw.js'), 'self.skipWaiting()');
       writeFileSync(join(dir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
       // The build's own answer for static hosts (public/api/config).
       mkdirSync(join(dir, 'api'));
@@ -319,6 +320,10 @@ describe('the web client and security headers', () => {
           'cache-control': 'no-cache',
         });
         expect((await t.app.inject({ method: 'GET', url: '/index.html' })).headers['cache-control']).toBe('no-cache');
+        // The service worker (offline use): the browser asks for a new version on every visit.
+        const worker = await t.app.inject({ method: 'GET', url: '/sw.js' });
+        expect(worker.headers).toMatchObject({ 'cache-control': 'no-cache', 'content-security-policy': nginxPolicy });
+        expect(worker.headers['content-type']).toMatch(/javascript/);
         const asset = await t.app.inject({ method: 'GET', url: '/assets/index-abc123.js' });
         expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
         expect(asset.headers['content-security-policy']).toBe(nginxPolicy);

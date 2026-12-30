@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- The app works **offline** in local mode: after the first visit over HTTPS (or on `localhost`) you can open and edit price lists, and make PDF and CSV files and backups without a
+  network, also after closing the browser. New versions come by themselves when there is a connection, and never disturb
+  an open page. Nothing changes in server mode: it needs the server, and nothing shared is stored in the browser.
+
+### Changed
+
+- A browser that has used the app in server mode tells that the server cannot be reached when there is no connection.
+  Before, it could open empty local price lists instead.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
