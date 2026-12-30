@@ -3,6 +3,10 @@
 [![CI](https://github.com/JSP-IT/price-list-builder/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JSP-IT/price-list-builder/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/JSP-IT/price-list-builder)](https://github.com/JSP-IT/price-list-builder/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6)
+![React 19](https://img.shields.io/badge/React-19-149eca)
+![Vite](https://img.shields.io/badge/Vite-8-646cff)
+![Fastify 5](https://img.shields.io/badge/Fastify-5-000000)
 
 > **Part of [Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Price List Builder also works on its own, as described below.
 
