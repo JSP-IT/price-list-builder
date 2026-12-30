@@ -165,7 +165,16 @@ const pdfPart = (dir: string) => readdirSync(resolve(dir, 'assets')).find((name)
 const versionOf = (dir: string) => /'([0-9a-f]{16})'/.exec(readFileSync(resolve(dir, 'sw.js'), 'utf8'))![1]!;
 /** The versions whose files the browser keeps, the oldest first. */
 const keptVersions = (page: Page) => page.evaluate(async () => (await caches.keys()).map((name) => name.split(' ').pop()));
-const updateNow = (page: Page) => page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update().catch(() => undefined)));
+/** Asks for a new version, and waits until it has either taken over from the old one or been given up. */
+async function updateNow(page: Page) {
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update().catch(() => undefined)));
+  const settled = () =>
+    page.evaluate(async () => {
+      const { installing, waiting, active } = await navigator.serviceWorker.ready;
+      return !installing && !waiting && active?.state === 'activated';
+    });
+  await expect.poll(settled).toBe(true);
+}
 
 test('a new version replaces the old one without disturbing an open page or the price lists', async () => {
   test.slow();
@@ -196,11 +205,10 @@ test('a new version replaces the old one without disturbing an open page or the 
   await addRow(page, 'Carpet washing', '49.90');
   await move(second);
   await updateNow(page);
-  await expect.poll(() => keptVersions(page)).toEqual([versionOf(first), versionOf(second)]);
-  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBe('activated');
   await addRow(page, 'Oven cleaning', '35.00');
   await savedHere(page);
   expect((await saved(page, 'Export PDF')).subarray(0, 5).toString()).toBe('%PDF-');
+  expect(await keptVersions(page)).toEqual([versionOf(first), versionOf(second)]);
   await expect(page.locator('html')).not.toHaveAttribute('data-version');
 
   // The next opening is the new version, with the same price lists, and it works offline too.
@@ -217,7 +225,6 @@ test('a new version replaces the old one without disturbing an open page or the 
   // A version that did not arrive as a whole is not taken into use.
   await move(incomplete);
   await updateNow(page);
-  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).installing)).toBeNull();
   expect(await keptVersions(page)).toEqual([versionOf(first), versionOf(second)]);
   await move(null);
   await expectVersion('2');
@@ -225,7 +232,7 @@ test('a new version replaces the old one without disturbing an open page or the 
   // When it does, only it and the version before it are kept.
   await move(third);
   await updateNow(page);
-  await expect.poll(() => keptVersions(page)).toEqual([versionOf(second), versionOf(third)]);
+  expect(await keptVersions(page)).toEqual([versionOf(second), versionOf(third)]);
   await move(null);
   await expectVersion('3');
   await context.close();
