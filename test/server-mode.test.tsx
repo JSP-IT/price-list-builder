@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { defaultSettings, emptyCompany, newPriceList } from '../src/domain/defaults';
 import type { PriceList, SharedSettings } from '../src/domain/types';
-import { browser, type Role } from '../src/session';
+import { browser, detectServerMode, type Role } from '../src/session';
 import { Database } from '../src/storage/db';
 import { AppStore } from '../src/storage/store';
 
@@ -224,6 +224,23 @@ describe('server mode', () => {
     server((_m, url) => (url === '/api/auth/status' ? { status: 502, body: {} } : undefined));
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'The price lists cannot be loaded' })).toBeInTheDocument();
+  });
+
+  it('never opens empty local price lists when this browser has used the server and it cannot be reached', async () => {
+    signedIn('editor');
+    expect(await detectServerMode()).toMatchObject({ mode: 'server' });
+    const open = vi.fn();
+    const fetching = vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<App open={open} />);
+    expect(await screen.findByRole('heading', { name: 'The price lists cannot be loaded' })).toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+    fetching.mockResolvedValue(new Response('', { status: 503 }));
+    await expect(detectServerMode()).rejects.toThrow();
+    // The site has been changed to local mode: from then on it opens offline too.
+    fetching.mockResolvedValue(new Response('{"mode":"local"}'));
+    expect(await detectServerMode()).toBeNull();
+    fetching.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect(await detectServerMode()).toBeNull();
   });
 });
 

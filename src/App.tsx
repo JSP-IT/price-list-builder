@@ -286,7 +286,12 @@ export function App({ open = openDefault, connect = connectDefault, detect = det
     let cancelled = false;
     const show = (p: Phase) => !cancelled && setPhase(p);
     void (async () => {
-      const server = await detect();
+      let server: ServerConfig | null;
+      try {
+        server = await detect();
+      } catch {
+        return show({ kind: 'failed', server: true });
+      }
       if (!server) {
         open(language).then(
           (store) => show({ kind: 'ready', store, access: LOCAL_ACCESS }),

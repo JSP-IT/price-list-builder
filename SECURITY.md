@@ -69,6 +69,10 @@ forgery, and data that the server stores without validating it.
     bound parameters only. The database file is created with `0600` permissions.
 - **Isolated mode (from version 0.8.0):** with `ISOLATED_MODE=true` the server makes no outbound connections. It serves
   local mode only; together with `OIDC_ISSUER`, or with any other value than `true` or `false`, it refuses to start.
+- **Offline copy (from version 0.9.0):** a service worker stores the application's own files, and only them, in the
+  browser's cache, so that the page opens without a network connection. It handles only the page and those files, never
+  the API or sign-in, and it stores no answers of the server: the shared price lists are never in the browser's storage.
+  Without the server, a browser that has used server mode shows only that the server cannot be reached.
 - **Command-line tool (from version 0.8.0):** `price-list-pdf.mjs` reads the backup and the CSV file it is given and writes one
   PDF. It has no network code, runs with `docker run --network none`, and checks both files with the same code as the app.
 - **Output:** all text is rendered through React, which escapes it, and the PDF is drawn with pdf-lib as plain text.

@@ -157,9 +157,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       index: false,
       cacheControl: false,
       setHeaders: (reply, path) => {
-        // File names under assets/ contain a content hash, so they can be cached for a long time.
+        // File names under assets/ contain a content hash, so they can be cached for a long time. The page
+        // and its service worker are checked for a new version on every visit.
         if (/[\\/]assets[\\/]/.test(path)) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
-        else if (path.endsWith('index.html')) reply.header('Cache-Control', 'no-cache');
+        else if (/(index\.html|sw\.js)$/.test(path)) reply.header('Cache-Control', 'no-cache');
       },
     });
     app.get('/', (_req, reply) => reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').sendFile('index.html'));

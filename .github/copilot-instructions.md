@@ -22,12 +22,15 @@ npm run licenses       # licences of the production dependencies
 
 - **Works alone.** Price List Builder must work fully without a server, Business Suite or any other application.
   Every integration is optional, off until it is set, and hidden when it is off.
-- **Operating modes.** Local (the default), Server, Headless and Suite-integrated are supported; Isolated only as local mode,
-  and Offline only for an open page. Do not add a service worker, a PWA, a sync engine or password sign-in without a decision of
-  the maintainers in an issue. Local mode must keep working unchanged.
+- **Operating modes.** Local (the default), Offline (local mode only), Server, Headless and Suite-integrated are supported;
+  Isolated only as local mode. Do not add a sync engine, offline editing of the shared price lists or password sign-in without
+  a decision of the maintainers in an issue. Local mode must keep working unchanged.
 - **Local mode is a guarantee.** The page loads its own files, asks `api/config` for its mode and connects to nothing else.
   `e2e/local-mode.spec.ts` records every request. In the browser only `src/session.tsx`, `src/storage/remote.ts` and
   `src/components/SuiteBar.tsx` call the server, and only the app's own; `src/storage/sampleData.ts` reads the app's own logo.
+- **The offline copy holds only the build's files.** The service worker is generated in `vite.config.ts` and lists them. It
+  never answers or stores `/api/` or `/auth/`, and a browser that has used server mode never opens local mode when the server
+  is away. `e2e/offline.spec.ts` covers this, and that a new version does not break an open page.
 - **Outbound connections: one gate.** `isolation()` in `server/src/config.ts` refuses `ISOLATED_MODE=true` together with
   `OIDC_ISSUER`, and `server/src/app.ts` creates the sign-in client and
   `services/suite-bar.ts` only in server mode. A new
