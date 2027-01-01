@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
 ### Added
 
 - The app works **offline** in local mode: after the first visit over HTTPS (or on `localhost`) you can open and edit price lists, and make PDF and CSV files and backups without a
@@ -207,7 +209,8 @@ All notable changes to this project are documented in this file. The format is b
 - Finnish and English user interface; desktop and mobile layouts.
 - Docker image (unprivileged nginx with a strict Content-Security-Policy), CI and release workflow.
 
-[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/price-list-builder/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/JSP-IT/price-list-builder/compare/v0.7.0...v0.7.1
